@@ -102,6 +102,31 @@ Erkenntnisse aus dem ersten echten System (Homematic IP, Philips Hue, eufy, Alex
 Die Zuordnung „Adapter → Einstufung“ ist im Admin überschreibbar. Ein **anonymer Export** (ohne Namen, Räume
 und Objekt-IDs) erlaubt, die Einstufung auch mit Daten anderer Installationen zu prüfen.
 
+## Erkenntnisse aus dem ersten Tag (Export vom 28.11.2026, 26 h, ein Haushalt)
+
+Der Rekorder zählte 514 „Handgriffe“ in 14 Stunden – tatsächlich waren es geschätzt 40–70 pro Tag. Der Rest sind
+Automationen, die zur Aufnahmezeit nicht erkennbar sind, sich aber **nachträglich aus den Rohdaten** eindeutig zeigen.
+Entscheidung: Der Rekorder zeichnet roh auf; die folgenden Regeln gehören in die **Auswertung (Bereinigung, erster
+Schritt von 0.1)**. Alle Regeln sind generisch, lernen ihre Parameter je Installation und lassen sich in einem Satz
+erklären.
+
+| Muster (gefunden) | Regel | Anteil am Tag |
+|---|---|---|
+| Hue-Bewegungsmelder: 140 s nach Bewegungsende dimmen, 170 s nach Bewegungsende aus (beide Bridges) | **Konstanter Abstand zum Sensor-Ende:** Häuft sich ein Abstand (± 2 s) zwischen dem Ende einer Sensor-Meldung und einer Änderung, ist das eine eingestellte Nachlaufzeit. Gelernt wird nur eine ausgeprägte Häufung (≥ 5 Treffer und ≥ 25 % der Fälle dieses Sensors), sonst passt bei vielen Sensoren immer irgendein Abstand. | ~370 Aktionen |
+| Vorwarnung: dimmen, exakt 30 s später aus | **Konstanter Abstand zwischen zwei Änderungen desselben Geräts** (stärkste Häufung) | in der Zeile oben enthalten |
+| Fußbodenheizungsaktoren (HmIPW-FAL230): Ventile takten im 15-Minuten-Raster (:06:51, :21:51 …), bis 190×/Tag | **Regelkreis:** sehr häufig (≥ 24/Tag), nie per Befehl, Starts auf festem Zeitraster. Zusätzlich: Ausgänge in einer Funktion „Heizung“ (`enum.functions`, CCU-Abgleich) sind Stellglieder eines Reglers, keine Handgriffe | ~240 Aktionen |
+| Smart Scene „Natürliches Licht“: um 20:00 und 22:00 dimmt eine Lampe in vielen kleinen Schritten | **Übergang:** ≥ 5 kleine Änderungen desselben Geräts innerhalb weniger Minuten ohne Befehl | ~20 Aktionen |
+| Hue-Gruppen, „Any light on“, „All lights“ ändern sich mit den Lampen | **Mitläufer:** Änderungen einer Instanz innerhalb von 2 s sind eine Aktion | Faktor 3–6 bei Ereignissen |
+
+Weitere Kandidaten, die mehrere Tage Daten brauchen: **Zeitplan-Signatur** (Änderung täglich zur gleichen Uhrzeit
+± wenige Sekunden, z. B. Wochenprogramme in Aktoren oder Bridge-Zeitpläne).
+
+Folgerungen:
+
+- Die Statistik des Rekorders („Anteil Handgriffe“) ist ohne Bereinigung irreführend; ab 0.1 zeigt sie bereinigte Werte.
+- `external` (3-s-Regel) bleibt nützlich, deckt aber nur das Einschalten durch Bewegung ab, nicht Nachlauf und Zeitpläne.
+- Die Bereinigung muss pro Installation lernen (Nachlaufzeiten sind individuell) und braucht dafür einige Tage Daten.
+
 ## Bausteine v0.1
 
 ### 1. Relevanz-Filter
