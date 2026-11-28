@@ -9,7 +9,7 @@ export default [
         languageOptions: {
             parserOptions: {
                 projectService: {
-                    allowDefaultProject: ['*.mjs'],
+                    allowDefaultProject: ['*.mjs', 'scripts/*.ts'],
                 },
                 tsconfigRootDir: import.meta.dirname,
             },

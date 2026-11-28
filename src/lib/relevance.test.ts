@@ -39,6 +39,15 @@ const objects: ObjectMap = {
     'hm-rpc.0.SW.9': channel('SW00000000009:9'),
     'hm-rpc.0.SW.9.STATE': state('state', 'boolean', false, 'STATE'),
     'philips-hue.0.lights.Leuchte_Einfahrt.on': state('switch.light', 'boolean', true, 'On'),
+    // Floor heating actuator: output switched by the heating controller
+    'hm-rpc.0.FAL.2': channel('FAL00000000002:2'),
+    'hm-rpc.0.FAL.2.STATE': state('switch', 'boolean', true, 'STATE'),
+    'enum.functions.Heating': {
+        _id: '',
+        type: 'enum',
+        common: { name: { en: 'Heating', de: 'Heizung' }, members: ['hm-rpc.0.FAL.2'] },
+        native: {},
+    },
     'enum.rooms.hall': {
         _id: '',
         type: 'enum',
@@ -61,6 +70,7 @@ describe('findRelevant', () => {
         assert.deepEqual(ids, [
             'hm-rpc.0.ABC.1.STATE',
             'hm-rpc.0.DEF.1.MOTION',
+            'hm-rpc.0.FAL.2.STATE',
             'hm-rpc.0.SW.9.STATE',
             'hm-rpc.0.XYZ.1.LEVEL',
             'hm-rpc.0.XYZ.2.LEVEL',
@@ -86,6 +96,12 @@ describe('findRelevant', () => {
         assert.equal(result.get('hm-rpc.0.XYZ.2.LEVEL')!.name, 'Living room blind');
         // No parent object: the key of the parent
         assert.equal(result.get('philips-hue.0.lights.Leuchte_Einfahrt.on')!.name, 'Leuchte Einfahrt');
+    });
+
+    it('marks outputs of a heating function', () => {
+        const result = findRelevant(objects, options);
+        assert.equal(result.get('hm-rpc.0.FAL.2.STATE')!.heating, true);
+        assert.equal(result.get('hm-rpc.0.ABC.1.STATE')!.heating, undefined);
     });
 
     it('include adds states without a matching role, exclude removes them', () => {

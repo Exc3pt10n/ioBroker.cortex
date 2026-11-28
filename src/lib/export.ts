@@ -17,6 +17,9 @@ export interface ExportedState {
     role: string;
     kind: ObservedState['kind'];
     category: ObservedState['category'];
+    /** Anonymous key of the device (states of one device belong together) */
+    device: string;
+    heating?: boolean;
 }
 
 export type ExportedEvent = Omit<RecordedEvent, 'id'> & { key: string };
@@ -39,6 +42,8 @@ export function buildExport(
         role: s.role,
         kind: s.kind,
         category: s.category,
+        device: anonymousKey(s.device, secret),
+        ...(s.heating ? { heating: true } : {}),
     }));
     const lines = [JSON.stringify({ type: 'header', ...meta, states })];
     for (const event of events) {

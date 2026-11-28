@@ -24,6 +24,16 @@ iobroker restart cortex.0
 
 Objects of the instance (`instanceObjects`) are created by the adapter itself at start if they are missing.
 
+## Checking the cleanup with an anonymous export
+
+```bash
+TZ=Europe/Berlin npx tsx scripts/analyze-export.ts cortex-export-YYYY-MM-DD.jsonl.gz --list
+```
+
+Prints the actions per verdict and reason, the learned parameters (afterrun delays, warning gap, regulators,
+schedules) and, with `--list`, every action that remains manual. Use the time zone of the installation. Real exports
+never go into the repository – tests use synthetic data with the same patterns.
+
 ## Architecture (recorder)
 
 ```
@@ -42,6 +52,9 @@ src/
   lib/eventlog      JSONL files per day in the instance data directory
   lib/stats         daily statistics, derived from the log after a restart
   lib/export        anonymous export (hashed IDs, no names or rooms)
+  lib/cleanup       actions from events, person or automation per action with a reason (tested)
+scripts/
+  analyze-export.ts applies the cleanup to an anonymous export (development tool)
 admin/              jsonConfig of the instance settings and translations
 docs/CONCEPT.md     product concept and roadmap
 ```

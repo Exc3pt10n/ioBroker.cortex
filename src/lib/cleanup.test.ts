@@ -1,0 +1,161 @@
+import { strict as assert } from 'node:assert';
+import type { Origin, RecordedEvent } from './classify';
+import { cleanup, summarize, type Action, type StateInfo } from './cleanup';
+
+// Synthetic data with the patterns found in a real installation (no real data in the repository)
+const DAY = 24 * 60 * 60 * 1000;
+const T0 = new Date(2026, 10, 2, 0, 0, 0).getTime();
+const at = (day: number, h: number, m: number, s = 0): number => T0 + day * DAY + ((h * 60 + m) * 60 + s) * 1000;
+
+const states = new Map<string, StateInfo>([
+    ['hue.0.hall.on', { kind: 'action', instance: 'hue.0', device: 'hue.0.hall' }],
+    ['hue.0.hall.bri', { kind: 'action', instance: 'hue.0', device: 'hue.0.hall' }],
+    ['hue.0.group.anyOn', { kind: 'action', instance: 'hue.0', device: 'hue.0.group' }],
+    ['hue.0.sensor.motion', { kind: 'trigger', instance: 'hue.0', device: 'hue.0.sensor' }],
+    ['hm.0.fal.2.STATE', { kind: 'action', instance: 'hm.0', device: 'hm.0.fal', heating: true }],
+    ['hm.0.valve.STATE', { kind: 'action', instance: 'hm.0', device: 'hm.0.valve' }],
+    ['hm.0.blind.LEVEL', { kind: 'action', instance: 'hm.0', device: 'hm.0.blind' }],
+    ['ac.0.living.power', { kind: 'action', instance: 'ac.0', device: 'ac.0.living' }],
+]);
+
+let burst = 0;
+function e(t: number, id: string, v: ioBroker.StateValue, o: Origin, s = ''): RecordedEvent {
+    return { t, id, v, o, s, b: ++burst };
+}
+
+function find(actions: Action[], t: number): Action {
+    const action = actions.find(a => a.start === t);
+    assert.ok(action, `no action at ${new Date(t).toISOString()}`);
+    return action;
+}
+
+/** Hue motion sensor with afterrun: on at motion, dim 140 s and off 170 s after the motion ended */
+function motionCycle(start: number): RecordedEvent[] {
+    return [
+        e(start, 'hue.0.sensor.motion', true, 'sensor'),
+        e(start + 400, 'hue.0.hall.on', true, 'external', 'hue'),
+        e(start + 500, 'hue.0.group.anyOn', true, 'external', 'hue'),
+        e(start + 20_000, 'hue.0.sensor.motion', false, 'sensor'),
+        e(start + 160_000, 'hue.0.hall.bri', 50, 'device', 'hue'),
+        e(start + 190_000, 'hue.0.hall.on', false, 'device', 'hue'),
+        e(start + 190_300, 'hue.0.group.anyOn', false, 'device', 'hue'),
+    ];
+}
+
+describe('cleanup', () => {
+    it('learns the afterrun of a motion sensor and keeps a later switch press manual', () => {
+        const events: RecordedEvent[] = [];
+        for (let i = 0; i < 8; i++) {
+            events.push(...motionCycle(at(0, 8 + i, 0)));
+        }
+        // A person switches the light on in the evening, long after the last motion
+        events.push(e(at(0, 21, 30), 'hue.0.hall.on', true, 'device', 'hue'));
+        const { actions, learned } = cleanup(events, states);
+
+        assert.deepEqual(
+            learned.afterrun.map(a => [a.sensor, a.delaySec]),
+            [
+                ['hue.0.sensor.motion', 140],
+                ['hue.0.sensor.motion', 170],
+            ],
+        );
+        assert.equal(find(actions, at(0, 8, 0) + 400).reason, 'external');
+        assert.equal(find(actions, at(0, 8, 0) + 160_000).reason, 'afterrun');
+        assert.equal(find(actions, at(0, 8, 0) + 190_000).reason, 'afterrun');
+        // The group state changing with the lamp is part of the same action
+        assert.deepEqual(find(actions, at(0, 8, 0) + 190_000).ids, ['hue.0.hall.on', 'hue.0.group.anyOn']);
+        assert.equal(find(actions, at(0, 21, 30)).verdict, 'manual');
+    });
+
+    it('needs a pronounced peak: scattered delays are not learned', () => {
+        const events: RecordedEvent[] = [];
+        for (let i = 0; i < 8; i++) {
+            const start = at(0, 8 + i, 0);
+            events.push(e(start, 'hue.0.sensor.motion', false, 'sensor'));
+            events.push(e(start + (30 + i * 37) * 1000, 'hue.0.hall.on', i % 2 === 0, 'device', 'hue'));
+        }
+        const { actions, learned } = cleanup(events, states);
+        assert.deepEqual(learned.afterrun, []);
+        assert.equal(summarize(actions).verdict.manual, 8);
+    });
+
+    it('outputs of a heating function and very frequent outputs without commands are automated', () => {
+        const events: RecordedEvent[] = [];
+        // Heating valve on a 15-minute cycle, and another output switching 48 times a day without any command
+        for (let i = 0; i < 90; i++) {
+            events.push(e(at(0, 0, 6, 51) + i * 15 * 60_000, 'hm.0.fal.2.STATE', i % 2 === 0, 'device', 'hm'));
+            events.push(e(at(0, 0, 9, 0) + i * 15 * 60_000, 'hm.0.valve.STATE', i % 2 === 0, 'device', 'hm'));
+        }
+        // One script command does not hide the controller
+        events.push(e(at(0, 12, 20), 'hm.0.valve.STATE', true, 'script', 'javascript'));
+        const { actions, learned } = cleanup(events, states);
+        assert.deepEqual(learned.regulators, ['hm.0.fal.2.STATE', 'hm.0.valve.STATE']);
+        assert.equal(find(actions, at(0, 0, 6, 51)).reason, 'heating');
+        assert.equal(find(actions, at(0, 0, 9)).reason, 'regulator');
+        assert.equal(summarize(actions).verdict.manual, 0);
+    });
+
+    it('a voice routine across several systems is one manual action', () => {
+        // "Alexa, good night": blind via ioBroker (iot), light and air conditioner via the manufacturers' clouds
+        const t = at(0, 23, 34, 39);
+        const { actions } = cleanup(
+            [
+                e(t, 'hm.0.blind.LEVEL', 30, 'ui', 'iot'),
+                e(t + 300, 'hue.0.hall.on', false, 'device', 'hue'),
+                e(t + 2000, 'ac.0.living.power', false, 'device', 'toshiba-ac'),
+                // Much later: a separate change
+                e(t + 60_000, 'hue.0.hall.on', true, 'device', 'hue'),
+            ],
+            states,
+        );
+        assert.equal(actions.length, 2);
+        assert.deepEqual(actions[0].instances, ['hm.0', 'hue.0', 'ac.0']);
+        assert.equal(actions[0].reason, 'command');
+        assert.equal(actions[1].reason, 'device');
+    });
+
+    it('recognises a warning (dim, then off after a constant gap) and a fade', () => {
+        const events: RecordedEvent[] = [];
+        for (let i = 0; i < 10; i++) {
+            const start = at(0, 6 + i, 15);
+            events.push(e(start, 'hue.0.hall.bri', 50, 'device', 'hue'));
+            events.push(e(start + 30_000, 'hue.0.hall.on', false, 'device', 'hue'));
+            events.push(e(start + 30_200, 'hue.0.hall.bri', 0, 'device', 'hue'));
+        }
+        // Scene with a gradual transition at 22:00
+        for (let i = 0; i < 8; i++) {
+            events.push(e(at(0, 21, 59, 30) + i * 15_000, 'hue.0.hall.bri', 56 - i * 3, 'device', 'hue'));
+        }
+        const { actions, learned } = cleanup(events, states);
+        assert.equal(learned.warningGapSec, 30);
+        assert.equal(find(actions, at(0, 6, 15)).reason, 'warning');
+        assert.equal(find(actions, at(0, 21, 59, 30) + 45_000).reason, 'fade');
+        assert.equal(summarize(actions).verdict.manual, 0);
+    });
+
+    it('recognises a schedule on four days, but not a person who varies by minutes', () => {
+        const events: RecordedEvent[] = [];
+        for (let day = 0; day < 5; day++) {
+            // Routine of a voice assistant at 6:00 via the manufacturer's cloud (± a few seconds)
+            events.push(e(at(day, 6, 1, 9 + day * 7), 'ac.0.living.power', true, 'device', 'toshiba-ac'));
+            // A person opening the blind after getting up – between 6:50 and 7:30
+            events.push(e(at(day, 6, 50 + day * 10), 'hm.0.blind.LEVEL', 100, 'device', 'hm'));
+        }
+        const { actions, learned } = cleanup(events, states);
+        assert.deepEqual(
+            learned.schedules.map(s => [s.id, s.value, s.time]),
+            [['ac.0.living.power', 'true', '06:01']],
+        );
+        assert.equal(find(actions, at(2, 6, 1, 23)).reason, 'schedule');
+        assert.equal(find(actions, at(2, 7, 10)).verdict, 'manual');
+    });
+
+    it('commands are never reclassified', () => {
+        const events: RecordedEvent[] = [];
+        for (let day = 0; day < 5; day++) {
+            events.push(e(at(day, 7, 0), 'hm.0.blind.LEVEL', 100, 'script', 'shuttercontrol'));
+        }
+        const { actions } = cleanup(events, states);
+        assert.deepEqual(summarize(actions).reason, { script: 5 });
+    });
+});

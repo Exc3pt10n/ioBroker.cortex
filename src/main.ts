@@ -131,6 +131,7 @@ class Cortex extends utils.Adapter {
                 ...(await this.getForeignObjectsAsync('*', 'device')),
                 ...(await this.getForeignObjectsAsync('*', 'folder')),
                 ...(await this.getForeignObjectsAsync('enum.rooms.*', 'enum')),
+                ...(await this.getForeignObjectsAsync('enum.functions.*', 'enum')),
             };
             const options: RelevanceOptions = {
                 // States of user interfaces and voice assistants are their own settings, not devices
@@ -192,6 +193,7 @@ class Cortex extends utils.Adapter {
                         room: s.room ?? null,
                         kind: s.kind,
                         category: s.category,
+                        heating: s.heating ?? false,
                     })),
                 ),
                 true,

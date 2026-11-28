@@ -25,6 +25,11 @@ export interface ObservedState {
     room?: string;
     /** Device the state belongs to: nearest parent of type device, otherwise channel, otherwise the parent */
     device: string;
+    /**
+     * Member of a heating function (enum.functions): an output of a heating controller (valve, pump), switched by the
+     * controller and not by a person
+     */
+    heating?: boolean;
 }
 
 export interface RelevanceOptions {
@@ -172,6 +177,30 @@ function deviceOf(id: string, objects: ObjectMap): string {
     );
 }
 
+/** Names of heating functions in enum.functions (key or any translation), e.g. "Heating", "Heizung" */
+const HEATING_FUNCTION = /heat|heiz|chauff|verwarm|riscald|calef|aquec|ogrzew|отоп|обогр|опал|供暖|加热/i;
+
+/** Members of heating functions; the climate control of air conditioners is deliberately not included */
+function heatingMembers(objects: ObjectMap): Set<string> {
+    const members = new Set<string>();
+    for (const [id, obj] of Object.entries(objects)) {
+        if (!id.startsWith('enum.functions.') || obj.type !== 'enum') {
+            continue;
+        }
+        const name = obj.common?.name;
+        const names = [
+            id.slice('enum.functions.'.length),
+            ...(typeof name === 'string' ? [name] : Object.values(name ?? {})),
+        ];
+        if (names.some(n => typeof n === 'string' && HEATING_FUNCTION.test(n))) {
+            for (const member of (obj.common as ioBroker.EnumCommon).members ?? []) {
+                members.add(member);
+            }
+        }
+    }
+    return members;
+}
+
 /** Room per state from enum.rooms (members may be the state itself or one of its parents) */
 export function roomIndex(objects: ObjectMap, lang: string): Map<string, string> {
     const index = new Map<string, string>();
@@ -203,6 +232,7 @@ function guessRule(common: ioBroker.StateCommon): RoleRule {
 
 export function findRelevant(objects: ObjectMap, options: RelevanceOptions): Map<string, ObservedState> {
     const rooms = roomIndex(objects, options.lang);
+    const heating = heatingMembers(objects);
     const ignored = new Set(options.ignoreAdapters);
     const result = new Map<string, ObservedState>();
 
@@ -250,6 +280,7 @@ export function findRelevant(objects: ObjectMap, options: RelevanceOptions): Map
             name: readableName(id, objects, options.lang),
             room: findRoom(id, rooms),
             device: deviceOf(id, objects),
+            ...(heating.has(id) || parents(id).some(p => heating.has(p)) ? { heating: true } : {}),
         });
     }
     return result;

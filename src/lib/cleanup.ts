@@ -1,0 +1,459 @@
+/**
+ * Cleanup: turns recorded events into actions and decides for each action whether a person or an automation caused it.
+ *
+ * Many automations cannot be recognised while recording – a Hue bridge switching off 170 s after the last motion, a
+ * floor heating valve on a 15-minute cycle, a voice assistant routine at 6:00. They do show in the recorded data,
+ * though: automations are punctual, persons are not. The rules below learn their parameters from the data of each
+ * installation, and every verdict carries a reason that can be explained in one sentence.
+ */
+import type { Origin, RecordedEvent } from './classify';
+
+/** What the cleanup needs to know about a state */
+export interface StateInfo {
+    kind: 'action' | 'trigger';
+    instance: string;
+    device?: string;
+    /** Output of a heating function (enum.functions) */
+    heating?: boolean;
+}
+
+export type Verdict = 'manual' | 'automated' | 'unknown';
+
+/**
+ * - command: command from a user interface or voice assistant (also routines started by voice)
+ * - device: change at the device without command, no automation found – a person at the switch
+ * - script / external / other: origin from the recorder
+ * - heating: output of a heating function
+ * - regulator: switches very often, never by command (heating valve, pump, fan with controller)
+ * - afterrun: constant delay after a sensor became inactive (light off x seconds after the last motion)
+ * - warning: constant gap between two changes of the same device (dim, then off 30 s later)
+ * - fade: many small steps of one device within minutes (gradual transition of a scene)
+ * - schedule: same device, same value, same time of day on several days (± 90 s)
+ */
+export type Reason =
+    | 'command'
+    | 'device'
+    | 'script'
+    | 'external'
+    | 'other'
+    | 'heating'
+    | 'regulator'
+    | 'afterrun'
+    | 'warning'
+    | 'fade'
+    | 'schedule';
+
+export interface Action {
+    start: number;
+    end: number;
+    events: RecordedEvent[];
+    /** States changed by the action */
+    ids: string[];
+    instances: string[];
+    /** Origin of the action as recorded (command first) */
+    origin: Origin;
+    reason: Reason;
+    verdict: Verdict;
+    /** Parameter of the reason, e.g. "170 s after Hall motion" */
+    detail?: string;
+}
+
+export interface Learned {
+    /** Delays after a sensor became inactive, per sensor */
+    afterrun: { sensor: string; delaySec: number; count: number }[];
+    /** Gap between warning and final change of a device */
+    warningGapSec?: number;
+    regulators: string[];
+    schedules: { id: string; value: string; time: string; days: number }[];
+}
+
+export interface CleanupResult {
+    actions: Action[];
+    learned: Learned;
+}
+
+export interface CleanupOptions {
+    /** Changes of one instance closer than this are one action (group, scene) */
+    burstMs: number;
+    /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
+    routineMs: number;
+    /** Tolerance when matching a learned delay */
+    delayToleranceSec: number;
+    /** Tolerance of a schedule (time of day) */
+    scheduleToleranceSec: number;
+    /** Changes per day from which an output without commands counts as regulated */
+    regulatorPerDay: number;
+}
+
+export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
+    burstMs: 2_000,
+    routineMs: 5_000,
+    delayToleranceSec: 2,
+    scheduleToleranceSec: 90,
+    regulatorPerDay: 24,
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const COMMANDS: readonly Origin[] = ['ui', 'script', 'other'];
+const ORIGIN_PRIORITY: readonly Origin[] = ['ui', 'script', 'other', 'external', 'device'];
+/** Look back for a sensor that became inactive */
+const AFTERRUN_WINDOW_MS = 15 * 60 * 1000;
+
+function originOf(events: RecordedEvent[]): Origin {
+    return ORIGIN_PRIORITY.find(o => events.some(e => e.o === o)) ?? 'device';
+}
+
+function reasonOf(origin: Origin): Reason {
+    switch (origin) {
+        case 'ui':
+            return 'command';
+        case 'script':
+        case 'external':
+        case 'other':
+            return origin;
+        default:
+            return 'device';
+    }
+}
+
+function verdictOf(reason: Reason): Verdict {
+    if (reason === 'command' || reason === 'device') {
+        return 'manual';
+    }
+    return reason === 'other' ? 'unknown' : 'automated';
+}
+
+/** Most frequent value within ± tolerance; only a pronounced peak counts */
+function peak(values: number[], tolerance: number, minCount: number, minShare: number): number | undefined {
+    let best: { value: number; count: number } | undefined;
+    for (const value of new Set(values)) {
+        const count = values.filter(v => Math.abs(v - value) <= tolerance).length;
+        if (!best || count > best.count) {
+            best = { value, count };
+        }
+    }
+    if (best && best.count >= minCount && best.count >= minShare * values.length) {
+        return best.value;
+    }
+    return undefined;
+}
+
+/**
+ * Outputs that are switched by a controller: heating function, or on/off outputs switching very often (almost) without
+ * commands –
+ * a single command by a script must not hide a valve that switches 200 times a day
+ */
+function findRegulated(
+    actions: RecordedEvent[],
+    states: Map<string, StateInfo>,
+    days: number,
+    perDay: number,
+): Set<string> {
+    const total = new Map<string, number>();
+    const commanded = new Map<string, number>();
+    const sensorDriven = new Map<string, number>();
+    const values = new Map<string, Set<string>>();
+    for (const e of actions) {
+        values.set(e.id, (values.get(e.id) ?? new Set()).add(String(e.v)));
+        total.set(e.id, (total.get(e.id) ?? 0) + 1);
+        if (COMMANDS.includes(e.o)) {
+            commanded.set(e.id, (commanded.get(e.id) ?? 0) + 1);
+        }
+        if (e.o === 'external') {
+            sensorDriven.set(e.id, (sensorDriven.get(e.id) ?? 0) + 1);
+        }
+    }
+    const regulated = new Set<string>();
+    for (const [id, count] of total) {
+        if (states.get(id)?.heating) {
+            regulated.add(id);
+        } else if (
+            // A controller only switches on and off (valve, pump, fan); dimmers changed by a bridge are not controllers
+            (values.get(id)?.size ?? 0) <= 2 &&
+            count / days >= perDay &&
+            (commanded.get(id) ?? 0) <= 0.02 * count &&
+            (sensorDriven.get(id) ?? 0) <= 0.05 * count
+        ) {
+            regulated.add(id);
+        }
+    }
+    return regulated;
+}
+
+/**
+ * Groups events into actions: changes of one instance within burstMs, and changes of other instances within
+ * routineMs after a command (a voice routine switching blinds via ioBroker and lights via the manufacturer's cloud).
+ */
+function group(events: RecordedEvent[], states: Map<string, StateInfo>, options: CleanupOptions): Action[] {
+    const actions: Action[] = [];
+    const open = new Map<string, Action>();
+    let lastCommand: Action | undefined;
+    for (const e of events) {
+        const instance = states.get(e.id)?.instance ?? e.id.split('.', 2).join('.');
+        let action = open.get(instance);
+        if (!action || e.t - action.end > options.burstMs) {
+            action = undefined;
+        }
+        if (!action && lastCommand && !COMMANDS.includes(e.o) && e.t - lastCommand.start <= options.routineMs) {
+            action = lastCommand;
+        }
+        if (!action) {
+            action = {
+                start: e.t,
+                end: e.t,
+                events: [],
+                ids: [],
+                instances: [],
+                origin: e.o,
+                reason: 'device',
+                verdict: 'manual',
+            };
+            actions.push(action);
+        }
+        action.events.push(e);
+        action.end = Math.max(action.end, e.t);
+        if (!action.ids.includes(e.id)) {
+            action.ids.push(e.id);
+        }
+        if (!action.instances.includes(instance)) {
+            action.instances.push(instance);
+        }
+        open.set(instance, action);
+        if (COMMANDS.includes(e.o)) {
+            lastCommand = action;
+        }
+    }
+    for (const action of actions) {
+        action.origin = originOf(action.events);
+        action.reason = reasonOf(action.origin);
+        action.verdict = verdictOf(action.reason);
+    }
+    return actions;
+}
+
+function isDevice(action: Action): boolean {
+    return action.reason === 'device';
+}
+
+function setReason(action: Action, reason: Reason, detail?: string): void {
+    action.reason = reason;
+    action.verdict = verdictOf(reason);
+    action.detail = detail;
+}
+
+/** Sensor that became inactive on the instance within the window before the action, per sensor the latest one */
+function sensorEnds(
+    action: Action,
+    ends: Map<string, { t: number; instance: string }[]>,
+): { sensor: string; delaySec: number }[] {
+    const result: { sensor: string; delaySec: number }[] = [];
+    for (const [sensor, list] of ends) {
+        let latest: number | undefined;
+        for (const end of list) {
+            if (
+                action.instances.includes(end.instance) &&
+                end.t <= action.start &&
+                action.start - end.t <= AFTERRUN_WINDOW_MS
+            ) {
+                latest = end.t;
+            }
+        }
+        if (latest !== undefined) {
+            result.push({ sensor, delaySec: Math.round((action.start - latest) / 1000) });
+        }
+    }
+    return result;
+}
+
+function inactive(value: ioBroker.StateValue): boolean {
+    return value === false || value === 0;
+}
+
+function valueKey(value: ioBroker.StateValue): string {
+    return typeof value === 'number' ? String(Math.round(value)) : String(value);
+}
+
+function secondOfDay(ts: number): number {
+    const d = new Date(ts);
+    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+}
+
+function clock(seconds: number): string {
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}`;
+}
+
+export function cleanup(
+    events: RecordedEvent[],
+    states: Map<string, StateInfo>,
+    options: CleanupOptions = DEFAULT_CLEANUP_OPTIONS,
+): CleanupResult {
+    const sorted = [...events].sort((a, b) => a.t - b.t);
+    const sensorEvents = sorted.filter(e => e.o === 'sensor');
+    const actionEvents = sorted.filter(e => e.o !== 'sensor');
+    const days = sorted.length ? Math.max(1, (sorted[sorted.length - 1].t - sorted[0].t) / DAY_MS) : 1;
+    const learned: Learned = { afterrun: [], regulators: [], schedules: [] };
+
+    // 1. Controllers: their outputs are actions of their own and never part of a person's action
+    const regulated = findRegulated(actionEvents, states, days, options.regulatorPerDay);
+    learned.regulators = [...regulated].sort();
+    const regulatorActions: Action[] = actionEvents
+        .filter(e => regulated.has(e.id))
+        .map(e => ({
+            start: e.t,
+            end: e.t,
+            events: [e],
+            ids: [e.id],
+            instances: [states.get(e.id)?.instance ?? e.id.split('.', 2).join('.')],
+            origin: e.o,
+            reason: states.get(e.id)?.heating ? 'heating' : 'regulator',
+            verdict: 'automated',
+        }));
+    const actions = group(
+        actionEvents.filter(e => !regulated.has(e.id)),
+        states,
+        options,
+    );
+
+    // 2. Afterrun: constant delay after a sensor became inactive, learned per sensor
+    const ends = new Map<string, { t: number; instance: string }[]>();
+    for (const e of sensorEvents) {
+        if (inactive(e.v)) {
+            const instance = states.get(e.id)?.instance ?? e.id.split('.', 2).join('.');
+            ends.set(e.id, [...(ends.get(e.id) ?? []), { t: e.t, instance }]);
+        }
+    }
+    const delays = new Map<string, number[]>();
+    for (const action of actions.filter(isDevice)) {
+        for (const { sensor, delaySec } of sensorEnds(action, ends)) {
+            delays.set(sensor, [...(delays.get(sensor) ?? []), delaySec]);
+        }
+    }
+    const afterrun = new Map<string, number[]>();
+    for (const [sensor, values] of delays) {
+        // A delay needs a pronounced peak: with many sensors on one bridge some delay always matches some sensor
+        const found: number[] = [];
+        let rest = values.filter(v => v >= 20);
+        for (;;) {
+            const value = peak(rest, options.delayToleranceSec, 5, 0.25);
+            if (value === undefined) {
+                break;
+            }
+            found.push(value);
+            learned.afterrun.push({
+                sensor,
+                delaySec: value,
+                count: rest.filter(v => Math.abs(v - value) <= options.delayToleranceSec).length,
+            });
+            rest = rest.filter(v => Math.abs(v - value) > options.delayToleranceSec);
+        }
+        if (found.length) {
+            afterrun.set(sensor, found);
+        }
+    }
+    for (const action of actions.filter(isDevice)) {
+        const match = sensorEnds(action, ends).find(({ sensor, delaySec }) =>
+            afterrun.get(sensor)?.some(d => Math.abs(d - delaySec) <= options.delayToleranceSec),
+        );
+        if (match) {
+            setReason(action, 'afterrun', `${match.delaySec} s after ${match.sensor} became inactive`);
+        }
+    }
+
+    // 3. Warning: constant gap between two changes of the same device (dim, then off)
+    const byId = new Map<string, Action[]>();
+    for (const action of actions) {
+        for (const id of action.ids) {
+            byId.set(id, [...(byId.get(id) ?? []), action]);
+        }
+    }
+    const gaps: number[] = [];
+    for (const list of byId.values()) {
+        for (let i = 1; i < list.length; i++) {
+            const gap = Math.round((list[i].start - list[i - 1].start) / 1000);
+            if (gap >= 5 && gap <= 120 && !isCommand(list[i]) && !isCommand(list[i - 1])) {
+                gaps.push(gap);
+            }
+        }
+    }
+    const gap = peak(gaps, 1, 8, 0.1);
+    if (gap !== undefined) {
+        learned.warningGapSec = gap;
+        for (const list of byId.values()) {
+            for (let i = 1; i < list.length; i++) {
+                const [first, second] = [list[i - 1], list[i]];
+                if (
+                    Math.abs((second.start - first.start) / 1000 - gap) <= 1 &&
+                    !isCommand(first) &&
+                    !isCommand(second)
+                ) {
+                    for (const action of [first, second].filter(isDevice)) {
+                        setReason(action, 'warning', `${gap} s between two changes of the device`);
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Fade: many small steps of one device within minutes
+    for (const list of byId.values()) {
+        const devices = list.filter(a => isDevice(a) || a.reason === 'fade');
+        for (const action of devices) {
+            const near = devices.filter(a => Math.abs(a.start - action.start) <= 150_000);
+            if (near.length >= 5) {
+                for (const a of near) {
+                    setReason(a, 'fade', `${near.length} steps within minutes`);
+                }
+            }
+        }
+    }
+
+    // 5. Schedule: same state, same value, same time of day on several days
+    const candidates = actions.filter(a => a.reason === 'device' || a.reason === 'command');
+    const slots = new Map<string, { action: Action; day: string; second: number }[]>();
+    for (const action of candidates) {
+        for (const e of action.events) {
+            const key = `${e.id}|${valueKey(e.v)}`;
+            const day = new Date(e.t).toDateString();
+            slots.set(key, [...(slots.get(key) ?? []), { action, day, second: secondOfDay(e.t) }]);
+        }
+    }
+    for (const [key, list] of slots) {
+        for (const slot of list) {
+            const sameTime = list.filter(s => Math.abs(s.second - slot.second) <= options.scheduleToleranceSec);
+            const days = new Set(sameTime.map(s => s.day)).size;
+            if (days >= 4) {
+                const [id, value] = key.split('|');
+                if (!learned.schedules.some(s => s.id === id && s.value === value && s.time === clock(slot.second))) {
+                    learned.schedules.push({ id, value, time: clock(slot.second), days });
+                }
+                for (const s of sameTime) {
+                    setReason(s.action, 'schedule', `every day around ${clock(slot.second)} (${days} days)`);
+                }
+            }
+        }
+    }
+
+    return {
+        actions: [...actions, ...regulatorActions].sort((a, b) => a.start - b.start),
+        learned,
+    };
+}
+
+function isCommand(action: Action): boolean {
+    return COMMANDS.includes(action.origin);
+}
+
+/** Actions per verdict and reason, e.g. for statistics */
+export function summarize(actions: Action[]): {
+    verdict: Record<Verdict, number>;
+    reason: Partial<Record<Reason, number>>;
+} {
+    const verdict: Record<Verdict, number> = { manual: 0, automated: 0, unknown: 0 };
+    const reason: Partial<Record<Reason, number>> = {};
+    for (const action of actions) {
+        verdict[action.verdict]++;
+        reason[action.reason] = (reason[action.reason] ?? 0) + 1;
+    }
+    return { verdict, reason };
+}

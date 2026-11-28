@@ -118,8 +118,21 @@ erklären.
 | Smart Scene „Natürliches Licht“: um 20:00 und 22:00 dimmt eine Lampe in vielen kleinen Schritten | **Übergang:** ≥ 5 kleine Änderungen desselben Geräts innerhalb weniger Minuten ohne Befehl | ~20 Aktionen |
 | Hue-Gruppen, „Any light on“, „All lights“ ändern sich mit den Lampen | **Mitläufer:** Änderungen einer Instanz innerhalb von 2 s sind eine Aktion | Faktor 3–6 bei Ereignissen |
 
-Weitere Kandidaten, die mehrere Tage Daten brauchen: **Zeitplan-Signatur** (Änderung täglich zur gleichen Uhrzeit
-± wenige Sekunden, z. B. Wochenprogramme in Aktoren oder Bridge-Zeitpläne).
+| Alexa-Routine „Gute Nacht“: Rollladen über ioBroker (`iot`), Hue und Klimaanlage über die Hersteller-Clouds | **Routine:** Änderungen anderer Adapter bis 5 s nach einem Befehl gehören zu diesem Befehl – **ein** Handgriff, nicht drei; verhindert Vorschläge wie „Klimaanlage aus, wenn der Rollladen runterfährt“ | 1 statt 3 |
+| Alexa-Routine 6:00 Uhr: Klimaanlage an (über die Toshiba-Cloud, kommt als `device` an) | **Zeitplan:** gleicher State, gleicher Wert, gleiche Uhrzeit (± 90 s) an mindestens 4 Tagen. Ein Mensch, der zwischen 6:50 und 7:30 aufsteht, fällt nicht darunter | braucht mehrere Tage |
+
+Präzisierungen nach den Tests:
+
+- Regelkreis nur für **An/Aus-Ausgänge** (Ventil, Pumpe, Lüfter): Hue-Lampen, die von der Bridge oft gedimmt
+  werden, sind keine Regler und müssen von Nachlauf, Vorwarnung und Übergang erfasst werden.
+- Einzelne Befehle verbergen keinen Regler (bis 2 % der Änderungen; ein Skript schrieb einmal auf ein Ventil, das
+  200-mal am Tag schaltet).
+- Ergebnis mit dem ersten Export (26 h): **149 Handgriffe** statt über 3.500 „device“-Ereignissen. Gelernt:
+  Nachlauf 142/172 s bzw. 139/169 s (zwei Bridges), Vorwarnung 29 s. Rest: schwächer genutzte Heizkanäle (ab dem
+  nächsten Export über die Heizungsfunktion erkannt) und Hue-Aktionen ohne eindeutiges Muster.
+
+Umsetzung: `src/lib/cleanup.ts` (reine Funktion, Tests mit künstlichen Daten nach denselben Mustern);
+`scripts/analyze-export.ts` wendet sie auf einen anonymen Export an. Echte Exporte kommen nicht ins Repository.
 
 Folgerungen:
 
