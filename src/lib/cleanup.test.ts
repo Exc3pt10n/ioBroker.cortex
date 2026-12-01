@@ -114,6 +114,23 @@ describe('cleanup', () => {
         assert.equal(actions[1].reason, 'device');
     });
 
+    it('the status channel reporting seconds later belongs to the same action', () => {
+        const status: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drs4' };
+        const local = new Map([...states, ['hm.0.drs4.10.STATE', status], ['hm.0.drs4.9.STATE', status]]);
+        const t = at(0, 13, 31, 52);
+        const { actions } = cleanup(
+            [
+                e(t, 'hm.0.drs4.10.STATE', true, 'device', 'hm'),
+                e(t + 4000, 'hm.0.drs4.9.STATE', true, 'device', 'hm'),
+                e(t + 42_000, 'hm.0.drs4.10.STATE', false, 'device', 'hm'),
+                e(t + 45_000, 'hm.0.drs4.9.STATE', false, 'device', 'hm'),
+            ],
+            local,
+        );
+        assert.equal(actions.length, 2);
+        assert.deepEqual(actions[0].ids, ['hm.0.drs4.10.STATE', 'hm.0.drs4.9.STATE']);
+    });
+
     it('recognises a warning (dim, then off after a constant gap) and a fade', () => {
         const events: RecordedEvent[] = [];
         for (let i = 0; i < 10; i++) {

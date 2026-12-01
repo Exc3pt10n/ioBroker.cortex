@@ -131,6 +131,18 @@ Präzisierungen nach den Tests:
   Nachlauf 142/172 s bzw. 139/169 s (zwei Bridges), Vorwarnung 29 s. Rest: schwächer genutzte Heizkanäle (ab dem
   nächsten Export über die Heizungsfunktion erkannt) und Hue-Aktionen ohne eindeutiges Muster.
 
+Zweiter Export (27.11.–1.12., knapp 4 Tage, ~30.000 Ereignisse):
+
+- Heizungsfunktion greift: 23 Ausgänge markiert, 1.445 Schaltvorgänge als Regler erkannt
+- **Zeitplan-Regel bestätigt:** Alexa-Routine Klimaanlage 6:01 gefunden; außerdem Rollläden täglich 17:04/17:06 zu
+- Neue Regel **Gerät:** Änderungen desselben Geräts innerhalb von 5 s sind eine Aktion (Homematic-Status-Kanal
+  meldet 3–4 s nach dem Schaltkanal; jede Schaltung zählte doppelt)
+- Ergebnis: ~120 Handgriffe pro Tag. Offen sind vor allem ~80 Hue-Aktionen/Tag 10–40 s nach Bewegungsende – zeitlich
+  nicht von einem Menschen am Schalter zu unterscheiden
+- ❓ Idee: **Taster als Beweis** – ein beobachteter Tastendruck (Homematic `PRESS_SHORT`, Hue-Schalter) unmittelbar
+  vor einer Änderung bestätigt einen Handgriff. Offen: generische Erkennung von Tastern (Rollen `button*` werden auch
+  für Befehle wie Szenen und „alert“ genutzt; Hue meldet Tasten als Text `button1…4`)
+
 Umsetzung: `src/lib/cleanup.ts` (reine Funktion, Tests mit künstlichen Daten nach denselben Mustern);
 `scripts/analyze-export.ts` wendet sie auf einen anonymen Export an. Echte Exporte kommen nicht ins Repository.
 

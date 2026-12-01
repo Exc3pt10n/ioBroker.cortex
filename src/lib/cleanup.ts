@@ -75,6 +75,8 @@ export interface CleanupResult {
 export interface CleanupOptions {
     /** Changes of one instance closer than this are one action (group, scene) */
     burstMs: number;
+    /** Changes of one device closer than this are one action (status channel reporting a few seconds later) */
+    deviceMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
     /** Tolerance when matching a learned delay */
@@ -87,6 +89,7 @@ export interface CleanupOptions {
 
 export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     burstMs: 2_000,
+    deviceMs: 5_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -181,18 +184,25 @@ function findRegulated(
 }
 
 /**
- * Groups events into actions: changes of one instance within burstMs, and changes of other instances within
+ * Groups events into actions: changes of one instance within burstMs, of one device within deviceMs (a status
+ * channel reports a few seconds after the switch channel), and changes of other instances within
  * routineMs after a command (a voice routine switching blinds via ioBroker and lights via the manufacturer's cloud).
  */
 function group(events: RecordedEvent[], states: Map<string, StateInfo>, options: CleanupOptions): Action[] {
     const actions: Action[] = [];
     const open = new Map<string, Action>();
+    const openDevices = new Map<string, Action>();
     let lastCommand: Action | undefined;
     for (const e of events) {
         const instance = states.get(e.id)?.instance ?? e.id.split('.', 2).join('.');
+        const device = states.get(e.id)?.device;
         let action = open.get(instance);
         if (!action || e.t - action.end > options.burstMs) {
             action = undefined;
+        }
+        const deviceAction = device ? openDevices.get(device) : undefined;
+        if (!action && deviceAction && e.t - deviceAction.end <= options.deviceMs) {
+            action = deviceAction;
         }
         if (!action && lastCommand && !COMMANDS.includes(e.o) && e.t - lastCommand.start <= options.routineMs) {
             action = lastCommand;
@@ -219,6 +229,9 @@ function group(events: RecordedEvent[], states: Map<string, StateInfo>, options:
             action.instances.push(instance);
         }
         open.set(instance, action);
+        if (device) {
+            openDevices.set(device, action);
+        }
         if (COMMANDS.includes(e.o)) {
             lastCommand = action;
         }
