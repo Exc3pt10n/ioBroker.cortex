@@ -72,6 +72,9 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
 
 ## License
 
-MIT License – see [LICENSE](LICENSE).
+[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/) – see [LICENSE](LICENSE).
+
+You may use, share and adapt Cortex for **non-commercial** purposes, with attribution and under the same license.
+Commercial use (e.g. as part of a paid product or service) requires prior written permission: kontakt@jansesoft.de.
 
 Copyright (c) 2026 Exc3pt10n <kontakt@jansesoft.de>

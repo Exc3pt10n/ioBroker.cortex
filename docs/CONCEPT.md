@@ -46,6 +46,7 @@ Leitfragen des Benutzers:
 | Erkennung | Eigene Erkennung in Cortex über Standard-Rollen (`common.role`) und `enum.rooms`; kein gemeinsames Paket mit SmartVis. `@iobroker/type-detector` nur, falls Rollen in der Praxis nicht reichen |
 | Hardware | Raspberry Pi bis Intel NUC; keine hardwareabhängigen Modi (die Last ist klein, siehe Datenhaltung) |
 | Altdaten | Kein Import aus history/influxdb/sql; Cortex sammelt selbst |
+| Lizenz | **CC BY-NC-SA 4.0** (seit 1.12.2026, vorher MIT): privat frei, kommerzielle Nutzung nur mit Erlaubnis. Damit „Source Available“ statt Open Source im engeren Sinn – bewusste Entscheidung zum Schutz der Arbeit; in ioBroker zulässig und verbreitet |
 | Technik | TypeScript, Node ≥ 22; Werkzeuge, Workflows und Konventionen wie ioBroker.smartvis (zentraler Workflow, Verteilung über npm) |
 | Analyse | Statistische Auswertung (Zählen, Zeitfenster, Verhältnisse) – keine neuronalen Netze, keine Blackbox |
 | Qualität | Lieber kein Vorschlag als ein schlechter: konservative Standard-Schwellwerte |

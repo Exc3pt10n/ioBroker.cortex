@@ -56,6 +56,13 @@ Der `release-guard` im Workflow prüft die Regeln oben maschinell: Ändert ein P
   für alle ioBroker-Sprachen.
 - Gleicher englischer Text = gleiche Übersetzung: bei unterschiedlicher Bedeutung einen eindeutigen englischen Text wählen.
 
+## Lizenz
+
+Cortex steht unter **CC BY-NC-SA 4.0** (nicht-kommerziell, Weitergabe unter gleichen Bedingungen) – nicht MIT wie
+andere Adapter von Exc3pt10n. Angaben in `LICENSE`, `package.json`/`package-lock.json` (`license`),
+`io-package.json` (`common.licenseInformation`) und `README.md` gemeinsam pflegen. Neue Abhängigkeiten nur mit
+Lizenzen, die das erlauben (MIT, ISC, BSD, Apache-2.0 u. Ä.).
+
 ## Produktgrundsätze
 
 - Cortex ist **generisch**: keine Sonderlogik für einzelne Adapter oder Installationen, solange sich ein Fall über
