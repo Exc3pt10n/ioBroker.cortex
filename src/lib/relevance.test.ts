@@ -39,6 +39,16 @@ const objects: ObjectMap = {
     'hm-rpc.0.SW.9': channel('SW00000000009:9'),
     'hm-rpc.0.SW.9.STATE': state('state', 'boolean', false, 'STATE'),
     'philips-hue.0.lights.Leuchte_Einfahrt.on': state('switch.light', 'boolean', true, 'On'),
+    // Buttons: wall switch (role button), Hue switch reporting the press as text, scene button (command)
+    // Homematic marks PRESS_SHORT write-only, although presses are reported
+    'hm-rpc.0.WRC.1.PRESS_SHORT': {
+        _id: '',
+        type: 'state',
+        common: { name: 'PRESS_SHORT', role: 'button', type: 'boolean', read: false, write: true },
+        native: {},
+    },
+    'philips-hue.1.sensors.Bed.button1': state('text', 'string', false, 'button1'),
+    'philips-hue.1.sensors.Bed.battery': state('value.battery', 'number', false, 'battery'),
     // Floor heating actuator: output switched by the heating controller
     'hm-rpc.0.FAL.2': channel('FAL00000000002:2'),
     'hm-rpc.0.FAL.2.STATE': state('switch', 'boolean', true, 'STATE'),
@@ -72,11 +82,13 @@ describe('findRelevant', () => {
             'hm-rpc.0.DEF.1.MOTION',
             'hm-rpc.0.FAL.2.STATE',
             'hm-rpc.0.SW.9.STATE',
+            'hm-rpc.0.WRC.1.PRESS_SHORT',
             'hm-rpc.0.XYZ.1.LEVEL',
             'hm-rpc.0.XYZ.2.LEVEL',
             'hue.0.Living_room.bri',
             'hue.0.Living_room.on',
             'philips-hue.0.lights.Leuchte_Einfahrt.on',
+            'philips-hue.1.sensors.Bed.button1',
             'shelly.0.SHSW.Relay0.Switch',
         ]);
     });
@@ -96,6 +108,29 @@ describe('findRelevant', () => {
         assert.equal(result.get('hm-rpc.0.XYZ.2.LEVEL')!.name, 'Living room blind');
         // No parent object: the key of the parent
         assert.equal(result.get('philips-hue.0.lights.Leuchte_Einfahrt.on')!.name, 'Leuchte Einfahrt');
+    });
+
+    it('observes buttons as triggers of their own', () => {
+        const result = findRelevant(objects, options);
+        assert.equal(result.get('hm-rpc.0.WRC.1.PRESS_SHORT')!.category, 'button');
+        assert.equal(result.get('philips-hue.1.sensors.Bed.button1')!.category, 'button');
+        assert.equal(result.get('philips-hue.1.sensors.Bed.button1')!.kind, 'trigger');
+    });
+
+    it('leaves out the virtual keys of a central unit', () => {
+        const ccu: ObjectMap = {
+            'hm-rpc.0.CCU': { _id: '', type: 'device', common: { name: 'CCU' }, native: {} },
+        };
+        for (let i = 1; i <= 50; i++) {
+            ccu[`hm-rpc.0.CCU.${i}`] = channel(`CCU:${i}`);
+            ccu[`hm-rpc.0.CCU.${i}.PRESS_SHORT`] = state('button', 'boolean', true, 'PRESS_SHORT');
+        }
+        const result = findRelevant({ ...objects, ...ccu }, options);
+        assert.equal(
+            [...result.keys()].some(id => id.startsWith('hm-rpc.0.CCU.')),
+            false,
+        );
+        assert.equal(result.has('hm-rpc.0.WRC.1.PRESS_SHORT'), true);
     });
 
     it('marks outputs of a heating function', () => {

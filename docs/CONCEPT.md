@@ -146,9 +146,17 @@ Zweiter Export (27.11.–1.12., knapp 4 Tage, ~30.000 Ereignisse):
   meldet 3–4 s nach dem Schaltkanal; jede Schaltung zählte doppelt)
 - Ergebnis: ~120 Handgriffe pro Tag. Offen sind vor allem ~80 Hue-Aktionen/Tag 10–40 s nach Bewegungsende – zeitlich
   nicht von einem Menschen am Schalter zu unterscheiden
-- ❓ Idee: **Taster als Beweis** – ein beobachteter Tastendruck (Homematic `PRESS_SHORT`, Hue-Schalter) unmittelbar
-  vor einer Änderung bestätigt einen Handgriff. Offen: generische Erkennung von Tastern (Rollen `button*` werden auch
-  für Befehle wie Szenen und „alert“ genutzt; Hue meldet Tasten als Text `button1…4`)
+- ✅ **Taster als Beweis** (umgesetzt): Der Rekorder zeichnet jeden Tastendruck auf (Rollen `button*`, Schlüssel
+  `button1…n`/`buttonevent` wie bei Hue-Schaltern). Eine Änderung bis 3 s nach einem Tastendruck ist ein Handgriff –
+  **instanzübergreifend**, weil ein CCU-Programm Taster und Aktor verschiedener Schnittstellen verbindet; der Tastendruck
+  schlägt auch die 3-s-Sensor-Regel (`external`). Erkenntnisse dabei:
+  - Homematic markiert `PRESS_SHORT` als nur schreibbar, ebenso Hue-Szenen und „alert“ – Metadaten unterscheiden sie
+    nicht. Unterschieden wird am **Verhalten**: Ein Druck kommt vom Gerät ohne vorherigen Befehl; eine Szene wird per
+    Befehl gesetzt und dann bestätigt (zählt nicht).
+  - **Virtuelle Tasten der Zentrale** (CCU: 50 Kanäle je Gerät) drücken Programme – sie werden nicht beobachtet
+    (Geräte mit mehr als 40 Tasten).
+  - Taster, die ioBroker nicht kennt (beim Benutzer: klassische HM-PB-2-WM55-2 ohne eigene Instanz), liefern keinen
+    Beweis; ihre Aktionen bleiben „am Gerät“ (dort richtig: Handgriff)
 
 Umsetzung: `src/lib/cleanup.ts` (reine Funktion, Tests mit künstlichen Daten nach denselben Mustern);
 `scripts/analyze-export.ts` wendet sie auf einen anonymen Export an. Echte Exporte kommen nicht ins Repository.

@@ -39,7 +39,7 @@ export type StateLookup = (id: string) => ObservedState | undefined;
 const MAX_RECENT = 30;
 
 function emptyCounts(): OriginCounts {
-    return { ui: 0, script: 0, device: 0, external: 0, other: 0, sensor: 0 };
+    return { ui: 0, script: 0, device: 0, external: 0, other: 0, sensor: 0, button: 0 };
 }
 
 /** Local date of a timestamp as YYYY-MM-DD */
@@ -84,8 +84,8 @@ export class StatsCollector {
     public addEvent(event: RecordedEvent, lookup: StateLookup): void {
         const state = lookup(event.id);
         this.stats.events++;
-        if (event.o === 'sensor') {
-            this.stats.actions.sensor++;
+        if (event.o === 'sensor' || event.o === 'button') {
+            this.stats.actions[event.o]++;
             return;
         }
         if (event.o === 'other') {

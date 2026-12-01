@@ -81,7 +81,7 @@ describe('StatsCollector', () => {
         stats.addEvent({ ...event(7000, 'other'), s: 'mqtt' }, () => undefined);
         const today = stats.today;
         assert.equal(today.events, 5);
-        assert.deepEqual(today.actions, { ui: 0, device: 1, script: 1, external: 0, other: 1, sensor: 1 });
+        assert.deepEqual(today.actions, { ui: 0, device: 1, script: 1, external: 0, other: 1, sensor: 1, button: 0 });
         assert.deepEqual(today.unknownSenders, { mqtt: 1 });
         assert.equal(manualShare(today), 33);
     });

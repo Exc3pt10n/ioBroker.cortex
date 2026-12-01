@@ -23,6 +23,7 @@ Cortex uses no cloud AI. All decisions are derived locally from what happens in 
   | `device` | reported by the device without a command from ioBroker – a physical switch or the manufacturer's app | manual |
   | `external` | like `device`, but within seconds after a sensor of the same adapter instance – an automation of the bridge or central unit (Hue motion sensor, CCU program) | automated |
   | `script` | command from a logic adapter (JavaScript, Scenes, shuttercontrol …) | automated |
+  | `button` | press of a button (wall switch, Hue switch); a change right after it was made by a person, whoever executed it | – |
   | `other` | command from an adapter in neither list – see `stats.unknownSenders` | unknown |
   | `sensor` | change of a trigger | – |
 

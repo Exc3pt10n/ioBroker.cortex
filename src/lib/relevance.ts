@@ -11,7 +11,7 @@ export type ObjectMap = Record<string, ioBroker.Object>;
 /** Trigger = something that happens (sensor); action = something a person switches */
 export type Kind = 'trigger' | 'action';
 
-export type Category = 'light' | 'switch' | 'dimmer' | 'blind' | 'motion' | 'door' | 'window' | 'other';
+export type Category = 'light' | 'switch' | 'dimmer' | 'blind' | 'motion' | 'door' | 'window' | 'button' | 'other';
 
 export interface ObservedState {
     id: string;
@@ -71,6 +71,11 @@ const ROLE_RULES: Record<string, RoleRule> = {
     'sensor.door': { kind: 'trigger', category: 'door', types: ['boolean'] },
     'sensor.window': { kind: 'trigger', category: 'window', types: ['boolean'] },
     'value.window': { kind: 'trigger', category: 'window', types: ['number'] },
+    // Buttons: a press right before a change proves a person (only presses reported by the device count)
+    button: { kind: 'trigger', category: 'button', types: ['boolean'] },
+    'button.press': { kind: 'trigger', category: 'button', types: ['boolean'] },
+    'button.short': { kind: 'trigger', category: 'button', types: ['boolean'] },
+    'button.long': { kind: 'trigger', category: 'button', types: ['boolean'] },
 };
 
 /**
@@ -78,6 +83,9 @@ const ROLE_RULES: Record<string, RoleRule> = {
  * settings. Covers the conventions of common device adapters (STATE, on, POWER, Switch, state, relay …).
  */
 const ACTUATOR_KEYS = /^(state|on|power|switch|relay|onoff)[_-]?\d*$/i;
+
+/** Keys of buttons that report the kind of press as text or number, whatever their role */
+const BUTTON_EVENT_KEYS = /^button[_-]?(\d+|event)$/i;
 
 /** Names that say nothing on their own – the channel/device name is used instead */
 const GENERIC_NAMES =
@@ -260,10 +268,17 @@ export function findRelevant(objects: ObjectMap, options: RelevanceOptions): Map
         if (rule) {
             const typeOk = rule.types.includes(common.type);
             // Actions must be writable, triggers readable
-            const accessOk = rule.kind === 'action' && !rule.status ? common.write !== false : common.read !== false;
+            // Buttons are often marked write-only although the device reports presses (Homematic PRESS_SHORT)
+            const accessOk =
+                rule.category === 'button' ||
+                (rule.kind === 'action' && !rule.status ? common.write !== false : common.read !== false);
             if (!typeOk || !accessOk) {
                 rule = undefined;
             }
+        }
+        if (!rule && BUTTON_EVENT_KEYS.test(id.split('.').pop() ?? '') && common.read !== false) {
+            // Buttons that report the kind of press as text or number (Hue switches: button1 … button4)
+            rule = { kind: 'trigger', category: 'button', types: [] };
         }
         if (!rule && matchesAny(id, options.include)) {
             rule = guessRule(common);
@@ -283,5 +298,26 @@ export function findRelevant(objects: ObjectMap, options: RelevanceOptions): Map
             ...(heating.has(id) || parents(id).some(p => heating.has(p)) ? { heating: true } : {}),
         });
     }
-    return result;
+    return withoutVirtualKeys(result);
+}
+
+/**
+ * More buttons on one device than any wall switch or keypad has: virtual keys of a central unit (CCU), pressed by its
+ * programs. A press there proves no person.
+ */
+const MAX_BUTTONS_PER_DEVICE = 40;
+
+function withoutVirtualKeys(states: Map<string, ObservedState>): Map<string, ObservedState> {
+    const perDevice = new Map<string, number>();
+    for (const s of states.values()) {
+        if (s.category === 'button') {
+            perDevice.set(s.device, (perDevice.get(s.device) ?? 0) + 1);
+        }
+    }
+    for (const [id, s] of states) {
+        if (s.category === 'button' && (perDevice.get(s.device) ?? 0) > MAX_BUTTONS_PER_DEVICE) {
+            states.delete(id);
+        }
+    }
+    return states;
 }

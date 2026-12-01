@@ -188,6 +188,30 @@ describe('cleanup', () => {
         assert.equal(find(actions, at(2, 7, 10)).verdict, 'manual');
     });
 
+    it('a button press right before a change proves a person, also on another instance', () => {
+        const events: RecordedEvent[] = [];
+        for (let i = 0; i < 8; i++) {
+            events.push(...motionCycle(at(0, 8 + i, 0)));
+        }
+        // Press on a wall switch of one interface, light of another (program of a central unit)
+        const t = at(0, 20, 0);
+        events.push(e(t, 'hm.1.button.PRESS_SHORT', true, 'button', 'hm'));
+        events.push(e(t + 1500, 'hm.0.valve.STATE', true, 'device', 'hm'));
+        // Recorded as external by an older version: the press wins
+        events.push(e(t + 60_000, 'hue.0.sensor.motion', true, 'sensor'));
+        events.push(e(t + 60_200, 'hue.0.sensor.button1', 'short_release', 'button', 'hue'));
+        events.push(e(t + 60_500, 'hue.0.hall.on', true, 'external', 'hue'));
+        const { actions } = cleanup(events, states);
+        assert.equal(find(actions, t + 1500).reason, 'button');
+        assert.equal(find(actions, t + 60_500).reason, 'button');
+        assert.equal(find(actions, t + 60_500).verdict, 'manual');
+        // The presses themselves are no actions
+        assert.equal(
+            actions.some(a => a.ids.includes('hm.1.button.PRESS_SHORT')),
+            false,
+        );
+    });
+
     it('commands are never reclassified', () => {
         const events: RecordedEvent[] = [];
         for (let day = 0; day < 5; day++) {

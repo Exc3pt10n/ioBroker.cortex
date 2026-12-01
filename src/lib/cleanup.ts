@@ -29,6 +29,7 @@ export type Verdict = 'manual' | 'automated' | 'unknown';
  * - warning: constant gap between two changes of the same device (dim, then off 30 s later)
  * - fade: many small steps of one device within minutes (gradual transition of a scene)
  * - schedule: same device, same value, same time of day on several days (± 90 s)
+ * - button: a button was pressed right before – proof of a person, whoever switched (bridge, central unit, link)
  */
 export type Reason =
     | 'command'
@@ -41,7 +42,8 @@ export type Reason =
     | 'afterrun'
     | 'warning'
     | 'fade'
-    | 'schedule';
+    | 'schedule'
+    | 'button';
 
 export interface Action {
     start: number;
@@ -79,6 +81,8 @@ export interface CleanupOptions {
     deviceMs: number;
     /** A device reporting the value a command set within this time has reached the target (blind after 30 s) */
     targetMs: number;
+    /** A change this soon after a button press was made by a person */
+    buttonMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
     /** Tolerance when matching a learned delay */
@@ -93,6 +97,7 @@ export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     burstMs: 2_000,
     deviceMs: 5_000,
     targetMs: 180_000,
+    buttonMs: 3_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -123,7 +128,7 @@ function reasonOf(origin: Origin): Reason {
 }
 
 function verdictOf(reason: Reason): Verdict {
-    if (reason === 'command' || reason === 'device') {
+    if (reason === 'command' || reason === 'device' || reason === 'button') {
         return 'manual';
     }
     return reason === 'other' ? 'unknown' : 'automated';
@@ -356,7 +361,8 @@ export function cleanup(
 ): CleanupResult {
     const sorted = [...events].sort((a, b) => a.t - b.t);
     const sensorEvents = sorted.filter(e => e.o === 'sensor');
-    const actionEvents = sorted.filter(e => e.o !== 'sensor');
+    const actionEvents = sorted.filter(e => e.o !== 'sensor' && e.o !== 'button');
+    const presses = sorted.filter(e => e.o === 'button');
     const days = sorted.length ? Math.max(1, (sorted[sorted.length - 1].t - sorted[0].t) / DAY_MS) : 1;
     const learned: Learned = { afterrun: [], regulators: [], schedules: [] };
 
@@ -478,7 +484,16 @@ export function cleanup(
         }
     }
 
-    // 5. Schedule: same state, same value, same time of day on several days
+    // 5. Button: a press right before a change (any instance – a central unit may link a button of one interface to
+    //    an actuator of another). Only changes not explained otherwise; a press proves the person.
+    for (const action of actions.filter(a => isDevice(a) || a.reason === 'external')) {
+        const press = presses.filter(p => p.t <= action.start && action.start - p.t <= options.buttonMs).pop();
+        if (press) {
+            setReason(action, 'button', `after a press of ${press.id}`);
+        }
+    }
+
+    // 6. Schedule: same state, same value, same time of day on several days
     const candidates = actions.filter(a => a.reason === 'device' || a.reason === 'command');
     const slots = new Map<string, { action: Action; day: string; second: number }[]>();
     for (const action of candidates) {

@@ -196,4 +196,26 @@ describe('Classifier', () => {
         c.classify(motion, change(1000, true, true, 'system.adapter.hm-rpc.0'));
         assert.equal(origin(c.classify(light, change(1500, true, true, 'system.adapter.hue.0'))), 'device');
     });
+
+    it('records every press of a button reported by the device, but no commands on buttons', () => {
+        const c = classifier();
+        const button: ObservedState = { ...hueMotion, id: 'hue.0.sensors.Bed.button1', category: 'button' };
+        assert.equal(origin(c.classify(button, change(1000, 'short_release', true, 'system.adapter.hue.0'))), 'button');
+        // Same value again: still a press
+        assert.equal(
+            origin(c.classify(button, change(5000, 'short_release', true, 'system.adapter.hue.0', false))),
+            'button',
+        );
+        assert.equal(origin(c.classify(button, change(9000, true, false, 'system.adapter.smartvis.0'))), 'ignored');
+        // … and its confirmation by the adapter is no press either (scene, alert)
+        assert.equal(origin(c.classify(button, change(9500, true, true, 'system.adapter.hue.0'))), 'confirmation');
+    });
+
+    it('a change right after a button press is not external, even with a sensor active', () => {
+        const c = classifier();
+        const button: ObservedState = { ...hueMotion, id: 'hue.0.sensors.Bed.button1', category: 'button' };
+        c.classify(hueMotion, change(1000, true, true, 'system.adapter.hue.0'));
+        c.classify(button, change(1500, 'short_release', true, 'system.adapter.hue.0'));
+        assert.equal(origin(c.classify(light, change(2000, true, true, 'system.adapter.hue.0'))), 'device');
+    });
 });

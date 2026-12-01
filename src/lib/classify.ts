@@ -17,8 +17,9 @@ import { instanceOf, type ObservedState } from './relevance';
  *   needs longer from walking past a motion sensor to pressing a switch.
  * - other: command from an adapter that is in neither list
  * - sensor: change of a trigger (motion, door, window)
+ * - button: press of a button reported by the device – every press, also when the value does not change
  */
-export type Origin = 'ui' | 'script' | 'device' | 'external' | 'other' | 'sensor';
+export type Origin = 'ui' | 'script' | 'device' | 'external' | 'other' | 'sensor' | 'button';
 
 /** Origins that count as manual actions */
 export const MANUAL_ORIGINS: readonly Origin[] = ['ui', 'device'];
@@ -102,6 +103,8 @@ export class Classifier {
     private readonly instanceCommands = new Map<string, LastCommand>();
     /** Last sensor change per adapter instance */
     private readonly sensors = new Map<string, { ts: number; id: string }>();
+    /** Last button press (any instance: a program of a central unit may connect a button and an actuator of two) */
+    private lastPress = 0;
 
     public constructor(private options: ClassifierOptions) {}
 
@@ -112,6 +115,22 @@ export class Classifier {
     public classify(state: ObservedState, change: StateChange): ClassifyResult {
         const sender = senderOf(change.from);
         const changed = change.lc === change.ts;
+
+        if (state.category === 'button') {
+            // Write-only buttons look alike: a press is reported by the device without a command, whereas a scene or
+            // "alert" button is first set by a command and then confirmed – neither of the two is a press
+            const pending = this.pending.get(state.id);
+            if (!change.ack) {
+                this.pending.set(state.id, { ts: change.ts });
+                return { type: 'ignored' };
+            }
+            if (pending && change.ts - pending.ts <= this.options.confirmWindowMs) {
+                this.pending.delete(state.id);
+                return { type: 'confirmation' };
+            }
+            this.lastPress = Math.max(this.lastPress, change.ts);
+            return { type: 'event', event: this.event(state, change, 'button', sender) };
+        }
 
         if (state.kind === 'trigger') {
             if (!changed) {
@@ -161,7 +180,9 @@ export class Classifier {
             return { type: 'event', event: { ...event, c: 1 } };
         }
         const sensor = this.sensors.get(state.instance);
-        if (origin === 'device' && sensor && change.ts - sensor.ts <= this.options.externalWindowMs) {
+        const pressed = change.ts - this.lastPress <= this.options.externalWindowMs;
+        // A button pressed just before wins over a sensor: the person was there and switched
+        if (origin === 'device' && !pressed && sensor && change.ts - sensor.ts <= this.options.externalWindowMs) {
             return { type: 'event', event: { ...this.event(state, change, 'external', sender), x: sensor.id } };
         }
         return { type: 'event', event: this.event(state, change, origin, sender) };
