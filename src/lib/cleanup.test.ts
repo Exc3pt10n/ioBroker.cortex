@@ -226,6 +226,29 @@ describe('cleanup', () => {
         assert.equal(summarize(actions).verdict.manual, 0);
     });
 
+    it('a bridge faster than the motion report: the sensor becomes active seconds after the change', () => {
+        const t = at(0, 7, 43, 1);
+        const { actions } = cleanup(
+            [
+                e(t, 'hue.0.hall.bri', 100, 'device', 'hue'),
+                e(t + 3600, 'hue.0.sensor.motion', true, 'sensor'),
+                // A person 10 s before the sensor sees anyone
+                e(t + 60_000, 'hue.0.hall.bri', 40, 'device', 'hue'),
+                e(t + 70_000, 'hue.0.sensor.motion', true, 'sensor'),
+                // Switched off, then leaving the room past the sensor: a person, also if recorded as external
+                e(t + 120_000, 'hue.0.hall.on', false, 'device', 'hue'),
+                e(t + 122_000, 'hue.0.sensor.motion', true, 'sensor'),
+                e(t + 180_000, 'hue.0.sensor.motion', true, 'sensor'),
+                e(t + 181_000, 'hue.0.hall.on', false, 'external', 'hue'),
+            ],
+            states,
+        );
+        assert.deepEqual(
+            actions.map(a => a.reason),
+            ['external', 'device', 'device', 'device'],
+        );
+    });
+
     it('a blind moved at a wall switch is one action until its final position', () => {
         const blind: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drbl4', category: 'blind' };
         const local = new Map([...states, ['hm.0.drbl4.1.LEVEL', blind], ['hm.0.drbl4.2.LEVEL', blind]]);

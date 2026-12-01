@@ -170,7 +170,14 @@ Prüfung am 1.12. mit Rückmeldung des Benutzers (Wandtaster Küche, Alexa, Hue-
   „Handgriff am Gerät“ bleibt dort trotzdem richtig
 - **Vorwarnung und Übergang pro Gerät statt pro State:** nachts dimmt die Bridge auf 2 % (Helligkeit) und schaltet
   30 s später aus (Schalter) – zwei States derselben Lampe
-- Ergebnis über 4,5 Tage: 341 statt 431 Handgriffe
+- **Späte Sensormeldung:** Die Bridge regelt schneller hoch, als ioBroker die Bewegung erfährt (Meldung 3,6 s nach
+  der Lampe). Wird ein Sensor derselben Instanz bis 5 s **nach** einer Änderung aktiv, war es die Bridge
+- **Bewegung schaltet ein, nie aus:** Beide Sensor-Regeln gelten nur für Einschalten/Heller; ein „Aus“ kurz nach einer
+  Bewegung ist ein Mensch, der den Raum verlässt (korrigiert auch die 3-s-Regel des Rekorders). Richtung nach dem
+  Schalter, nicht nach Gruppenwerten („All lights“ meldet beim Ausschalten oft einen Mittelwert > 0)
+- Ergebnis über 4,5 Tage: 362 statt 431 Handgriffe (Bestätigt vom Benutzer: Dimmen 06:19 per Hue-Schalter = Handgriff;
+  07:43 erneut durchs Treppenhaus = Bridge)
+- ❓ Hue-Schalter liefern keine Tastendrücke, obwohl der Adapter sie laut Code mit ack=true schreibt – zu prüfen
 
 **Im Adapter (seit 1.12.2026):** Die Bereinigung läuft nachts um 3 Uhr, nach dem Start und per Button über die
 letzten 14 Tage (einstellbar 7–60) und schreibt nach `cortex.0.analysis`: Handgriffe pro Tag, Anteil, Tageswerte mit

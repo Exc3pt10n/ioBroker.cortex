@@ -89,6 +89,8 @@ export interface CleanupOptions {
     buttonMs: number;
     /** Reports of a blind this soon after its previous report belong to the same travel */
     travelMs: number;
+    /** A sensor becoming active this soon after a change: the bridge reacted before the report arrived */
+    sensorLagMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
     /** Tolerance when matching a learned delay */
@@ -105,6 +107,7 @@ export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     targetMs: 180_000,
     buttonMs: 3_000,
     travelMs: 60_000,
+    sensorLagMs: 5_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -355,6 +358,18 @@ function markBackground(actions: Action[], events: RecordedEvent[], states: Map<
     }
 }
 
+/**
+ * The action switches something on (what a motion sensor can cause): any switch goes on, or – without switches – any
+ * brightness above zero. Group values reported alongside ("all lights": average brightness) do not decide it.
+ */
+function switchesOn(action: Action): boolean {
+    const switches = action.events.filter(e => typeof e.v === 'boolean');
+    if (switches.length) {
+        return switches.some(e => e.v === true);
+    }
+    return action.events.some(e => typeof e.v === 'number' && e.v > 0);
+}
+
 function isDevice(action: Action): boolean {
     return action.reason === 'device';
 }
@@ -567,7 +582,36 @@ export function cleanup(
         }
     }
 
-    // 6. Button: a press right before a change (any instance – a central unit may link a button of one interface to
+    // 6. Late sensor: the bridge reacted before the motion report reached ioBroker (seconds later). Changes followed
+    //    by a sensor of the same instance becoming active within sensorLagMs were made by the bridge.
+    const activations = new Map<string, number[]>();
+    for (const e of sensorEvents) {
+        if (!inactive(e.v)) {
+            append(activations, states.get(e.id)?.instance ?? e.id.split('.', 2).join('.'), e.t);
+        }
+    }
+    for (const action of actions.filter(a => isDevice(a) && switchesOn(a))) {
+        const late = action.instances.some(instance => {
+            const times = activations.get(instance) ?? [];
+            const index = lastIndexAtOrBefore(times, action.start + options.sensorLagMs);
+            return index >= 0 && times[index] > action.start;
+        });
+        if (late) {
+            setReason(
+                action,
+                'external',
+                'a sensor reported activity right afterwards (bridge faster than the report)',
+            );
+        }
+    }
+
+    // A motion sensor switches on, never off: an "off" right after a motion was a person leaving the room. The
+    // recorder's 3-s rule cannot know that, so its verdict is corrected here.
+    for (const action of actions.filter(a => a.reason === 'external' && !switchesOn(a))) {
+        setReason(action, 'device');
+    }
+
+    // 7. Button: a press right before a change (any instance – a central unit may link a button of one interface to
     //    an actuator of another). Only changes not explained otherwise; a press proves the person.
     const pressTimes = presses.map(p => p.t);
     for (const action of actions.filter(a => isDevice(a) || a.reason === 'external')) {
@@ -577,7 +621,7 @@ export function cleanup(
         }
     }
 
-    // 7. Schedule: same state, same value, same time of day on several days
+    // 8. Schedule: same state, same value, same time of day on several days
     const candidates = actions.filter(a => a.reason === 'device' || a.reason === 'command');
     const slots = new Map<string, { action: Action; day: string; second: number }[]>();
     for (const action of candidates) {
