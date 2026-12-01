@@ -196,6 +196,17 @@ jemand zu Hause ist; im Urlaub fallen Handgriffe weg (sonst deutet Cortex das al
 erzeugen Ausreißer. Cortex nutzt sie als **Filter** für alle Musterarten (Tage ohne Anwesenheit oder im Urlaub zählen
 nicht gegen ein Muster), nicht als eigenen Vorschlagstyp.
 
+**Anwesenheit aus dem Netzwerk:** Die verbreitetste und generischste Quelle ist „Handy im WLAN“ – über den
+Adapter des Routers (`unifi`, `tr-064` für die Fritz!Box), `ping` oder eine App mit Geofencing. Cortex ist das egal: Der
+Benutzer trägt die States der Handys der Bewohner als „Anwesenheit“ ein (nicht alle Netzwerkgeräte).
+
+- **Gespeichert wird jedes Handy einzeln** (Aufzeichnung unverändert, bei jeder Änderung)
+- **Ausgewertet wird nur zusammengefasst:** „jemand zu Hause“ / „niemand zu Hause“. Einzelne Personen werden nicht
+  unterschieden (Grundsatz unten); nie im Export
+- Kurze Abwesenheiten (Handy im Ruhezustand ohne WLAN) werden ignoriert; die Router-Adapter melden „weg“ ohnehin erst
+  nach einer Wartezeit
+- Hinweis für Benutzer: im Handy die private (wechselnde) WLAN-Adresse für das Heimnetz abschalten
+
 Bewusst nicht erfasst: Medien (eher spätere Geräteklasse), Energie/PV-Überschuss (eigenes Thema; über „Sonstiges“
 bei den Außenwerten möglich), Unterscheidung einzelner Personen (unzuverlässig und datenschutzrechtlich heikel).
 
