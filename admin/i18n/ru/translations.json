@@ -39,5 +39,10 @@
     "Presence": "Присутствие",
     "Holiday": "Отпуск",
     "Guests": "Гости",
-    "Alarm system": "Сигнализация"
+    "Alarm system": "Сигнализация",
+    "Analysis": "Анализ",
+    "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Каждую ночь Cortex отделяет ручные действия от автоматизаций (датчики движения, регуляторы, расписания, процедуры …) и показывает результат в cortex.0.analysis.",
+    "Analysed days": "Анализируемые дни",
+    "More days improve the recognition of schedules; fewer days need less memory": "Больше дней улучшает распознавание расписаний; меньше дней требует меньше памяти",
+    "Analyse now": "Анализировать сейчас"
 }

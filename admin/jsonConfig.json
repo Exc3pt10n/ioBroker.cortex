@@ -241,6 +241,46 @@
                 }
             ]
         },
+        "_analysis": {
+            "type": "header",
+            "text": "Analysis",
+            "size": 3,
+            "newLine": true
+        },
+        "_analysisHelp": {
+            "type": "staticText",
+            "text": "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
+        "analysisDays": {
+            "type": "number",
+            "label": "Analysed days",
+            "help": "More days improve the recognition of schedules; fewer days need less memory",
+            "min": 7,
+            "max": 60,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "_analyse": {
+            "type": "sendTo",
+            "command": "analyse",
+            "label": "Analyse now",
+            "showProcess": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
         "_log": {
             "type": "header",
             "text": "Event log",

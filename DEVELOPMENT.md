@@ -39,7 +39,8 @@ never go into the repository – tests use synthetic data with the same patterns
 ```
 ioBroker objects ──► relevance (roles, enum.rooms)  ──► subscriptions
 ioBroker states  ──► classify (ack, from, ts, lc)   ──► eventlog (JSONL per day) ──► export (anonymous)
-                                                    └─► stats ──► cortex.0.stats.*
+                                                    ├─► stats ──► cortex.0.stats.* (raw, today)
+                                          nightly ─► cleanup / analysis ──► cortex.0.analysis.*
 ```
 
 ## Project structure
@@ -53,6 +54,7 @@ src/
   lib/stats         daily statistics, derived from the log after a restart
   lib/export        anonymous export (hashed IDs, no names or rooms)
   lib/cleanup       actions from events, person or automation per action with a reason (tested)
+  lib/analysis      nightly analysis: cleanup over the recorded days, results for cortex.0.analysis (tested)
 scripts/
   analyze-export.ts applies the cleanup to an anonymous export (development tool)
 admin/              jsonConfig of the instance settings and translations

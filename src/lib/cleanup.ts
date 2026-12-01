@@ -110,6 +110,16 @@ const ORIGIN_PRIORITY: readonly Origin[] = ['ui', 'script', 'other', 'external',
 /** Look back for a sensor that became inactive */
 const AFTERRUN_WINDOW_MS = 15 * 60 * 1000;
 
+/** Appends to the list of a key (no copy of the list – the cleanup runs over weeks of events) */
+function append<K, V>(map: Map<K, V[]>, key: K, value: V): void {
+    const list = map.get(key);
+    if (list) {
+        list.push(value);
+    } else {
+        map.set(key, [value]);
+    }
+}
+
 function originOf(events: RecordedEvent[]): Origin {
     return ORIGIN_PRIORITY.find(o => events.some(e => e.o === o)) ?? 'device';
 }
@@ -293,7 +303,10 @@ function mergeTargets(actions: Action[], states: Map<string, StateInfo>, options
             for (const e of action.events.filter(ev => COMMANDS.includes(ev.o))) {
                 const id = states.get(e.id)?.device;
                 if (id) {
-                    commands.set(id, [...(commands.get(id) ?? []), { action, value: e.v, t: e.t }]);
+                    // Only commands that can still be reached keep their place
+                    const recent = (commands.get(id) ?? []).filter(c => e.t - c.t <= options.targetMs);
+                    recent.push({ action, value: e.v, t: e.t });
+                    commands.set(id, recent);
                 }
             }
         }
@@ -313,24 +326,35 @@ function setReason(action: Action, reason: Reason, detail?: string): void {
 }
 
 /** Sensor that became inactive on the instance within the window before the action, per sensor the latest one */
-function sensorEnds(
-    action: Action,
-    ends: Map<string, { t: number; instance: string }[]>,
-): { sensor: string; delaySec: number }[] {
-    const result: { sensor: string; delaySec: number }[] = [];
-    for (const [sensor, list] of ends) {
-        let latest: number | undefined;
-        for (const end of list) {
-            if (
-                action.instances.includes(end.instance) &&
-                end.t <= action.start &&
-                action.start - end.t <= AFTERRUN_WINDOW_MS
-            ) {
-                latest = end.t;
-            }
+/** Index of the last time at or before t in an ascending list, -1 if none (binary search) */
+function lastIndexAtOrBefore(times: number[], t: number): number {
+    let lo = 0;
+    let hi = times.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (times[mid] <= t) {
+            found = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
         }
-        if (latest !== undefined) {
-            result.push({ sensor, delaySec: Math.round((action.start - latest) / 1000) });
+    }
+    return found;
+}
+
+/** Times at which sensors became inactive, per instance and sensor, ascending */
+type SensorEnds = Map<string, Map<string, number[]>>;
+
+/** Per sensor of the action's instances: the latest time it became inactive within the window before the action */
+function sensorEnds(action: Action, ends: SensorEnds): { sensor: string; delaySec: number }[] {
+    const result: { sensor: string; delaySec: number }[] = [];
+    for (const instance of action.instances) {
+        for (const [sensor, times] of ends.get(instance) ?? []) {
+            const index = lastIndexAtOrBefore(times, action.start);
+            if (index >= 0 && action.start - times[index] <= AFTERRUN_WINDOW_MS) {
+                result.push({ sensor, delaySec: Math.round((action.start - times[index]) / 1000) });
+            }
         }
     }
     return result;
@@ -392,17 +416,22 @@ export function cleanup(
     );
 
     // 2. Afterrun: constant delay after a sensor became inactive, learned per sensor
-    const ends = new Map<string, { t: number; instance: string }[]>();
+    const ends: SensorEnds = new Map();
     for (const e of sensorEvents) {
         if (inactive(e.v)) {
             const instance = states.get(e.id)?.instance ?? e.id.split('.', 2).join('.');
-            ends.set(e.id, [...(ends.get(e.id) ?? []), { t: e.t, instance }]);
+            let perSensor = ends.get(instance);
+            if (!perSensor) {
+                perSensor = new Map();
+                ends.set(instance, perSensor);
+            }
+            append(perSensor, e.id, e.t);
         }
     }
     const delays = new Map<string, number[]>();
     for (const action of actions.filter(isDevice)) {
         for (const { sensor, delaySec } of sensorEnds(action, ends)) {
-            delays.set(sensor, [...(delays.get(sensor) ?? []), delaySec]);
+            append(delays, sensor, delaySec);
         }
     }
     const afterrun = new Map<string, number[]>();
@@ -440,7 +469,7 @@ export function cleanup(
     const byId = new Map<string, Action[]>();
     for (const action of actions) {
         for (const id of action.ids) {
-            byId.set(id, [...(byId.get(id) ?? []), action]);
+            append(byId, id, action);
         }
     }
     const gaps: number[] = [];
@@ -474,11 +503,20 @@ export function cleanup(
     // 4. Fade: many small steps of one device within minutes
     for (const list of byId.values()) {
         const devices = list.filter(a => isDevice(a) || a.reason === 'fade');
-        for (const action of devices) {
-            const near = devices.filter(a => Math.abs(a.start - action.start) <= 150_000);
-            if (near.length >= 5) {
-                for (const a of near) {
-                    setReason(a, 'fade', `${near.length} steps within minutes`);
+        // Sliding window of ± 150 s around each action (the list is in time order)
+        let lo = 0;
+        let hi = 0;
+        for (let i = 0; i < devices.length; i++) {
+            while (devices[i].start - devices[lo].start > 150_000) {
+                lo++;
+            }
+            while (hi + 1 < devices.length && devices[hi + 1].start - devices[i].start <= 150_000) {
+                hi++;
+            }
+            const count = hi - lo + 1;
+            if (count >= 5) {
+                for (let k = lo; k <= hi; k++) {
+                    setReason(devices[k], 'fade', `${count} steps within minutes`);
                 }
             }
         }
@@ -486,10 +524,11 @@ export function cleanup(
 
     // 5. Button: a press right before a change (any instance – a central unit may link a button of one interface to
     //    an actuator of another). Only changes not explained otherwise; a press proves the person.
+    const pressTimes = presses.map(p => p.t);
     for (const action of actions.filter(a => isDevice(a) || a.reason === 'external')) {
-        const press = presses.filter(p => p.t <= action.start && action.start - p.t <= options.buttonMs).pop();
-        if (press) {
-            setReason(action, 'button', `after a press of ${press.id}`);
+        const index = lastIndexAtOrBefore(pressTimes, action.start);
+        if (index >= 0 && action.start - pressTimes[index] <= options.buttonMs) {
+            setReason(action, 'button', `after a press of ${presses[index].id}`);
         }
     }
 
@@ -500,20 +539,39 @@ export function cleanup(
         for (const e of action.events) {
             const key = `${e.id}|${valueKey(e.v)}`;
             const day = new Date(e.t).toDateString();
-            slots.set(key, [...(slots.get(key) ?? []), { action, day, second: secondOfDay(e.t) }]);
+            append(slots, key, { action, day, second: secondOfDay(e.t) });
         }
     }
     for (const [key, list] of slots) {
-        for (const slot of list) {
-            const sameTime = list.filter(s => Math.abs(s.second - slot.second) <= options.scheduleToleranceSec);
-            const days = new Set(sameTime.map(s => s.day)).size;
+        // Sliding window of ± tolerance over the time of day, counting the different days in it
+        list.sort((a, b) => a.second - b.second);
+        const tolerance = options.scheduleToleranceSec;
+        const daysInWindow = new Map<string, number>();
+        let lo = 0;
+        let hi = -1;
+        for (let i = 0; i < list.length; i++) {
+            while (hi + 1 < list.length && list[hi + 1].second - list[i].second <= tolerance) {
+                hi++;
+                daysInWindow.set(list[hi].day, (daysInWindow.get(list[hi].day) ?? 0) + 1);
+            }
+            while (list[i].second - list[lo].second > tolerance) {
+                const left = (daysInWindow.get(list[lo].day) ?? 1) - 1;
+                if (left) {
+                    daysInWindow.set(list[lo].day, left);
+                } else {
+                    daysInWindow.delete(list[lo].day);
+                }
+                lo++;
+            }
+            const days = daysInWindow.size;
             if (days >= 4) {
                 const [id, value] = key.split('|');
-                if (!learned.schedules.some(s => s.id === id && s.value === value && s.time === clock(slot.second))) {
-                    learned.schedules.push({ id, value, time: clock(slot.second), days });
+                const time = clock(list[i].second);
+                if (!learned.schedules.some(s => s.id === id && s.value === value && s.time === time)) {
+                    learned.schedules.push({ id, value, time, days });
                 }
-                for (const s of sameTime) {
-                    setReason(s.action, 'schedule', `every day around ${clock(slot.second)} (${days} days)`);
+                for (let k = lo; k <= hi; k++) {
+                    setReason(list[k].action, 'schedule', `every day around ${time} (${days} days)`);
                 }
             }
         }

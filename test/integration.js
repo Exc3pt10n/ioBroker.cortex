@@ -96,6 +96,18 @@ tests.integration(path.join(__dirname, '..'), {
                 const [header, ...events] = lines;
                 expect(header.states.filter(s => s.role === 'switch.light')).to.have.length(1);
                 expect(JSON.stringify(lines)).not.to.contain('cortexTest');
+                // Analysis on request: the command from the user interface is a manual action
+                const analysis = await sendTo(harness, 'analyse', {});
+                expect(analysis.error).to.equal(undefined);
+                expect(analysis.result).to.match(/^Analysed \d+ events/);
+                const recent = JSON.parse((await harness.states.getStateAsync('cortex.0.analysis.recentManual')).val);
+                expect(recent[0]).to.include({ reason: 'command', room: 'Test room' });
+                expect(recent[0].names).to.deep.equal(['Test light']);
+                expect((await harness.states.getStateAsync('cortex.0.analysis.lastRun')).val).to.be.a('number');
+                // Names of the raw statistics are updated for existing installations
+                const raw = await harness.objects.getObjectAsync('cortex.0.stats.manualActions');
+                expect(raw.common.name.en).to.contain('(raw)');
+
                 // Presence and modes are never exported
                 expect(JSON.stringify(lines)).not.to.contain('mode.');
                 // The test instance keeps its data directory between local runs: check the latest event

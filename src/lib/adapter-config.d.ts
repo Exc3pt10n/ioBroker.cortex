@@ -13,6 +13,8 @@ declare global {
             burstWindow: number;
             externalWindow: number;
             retentionDays: number;
+            /** Days the nightly analysis looks at */
+            analysisDays: number;
             /** Outdoor values chosen by the user */
             contextValues: { id: string; kind: string }[];
             /** Presence and mode states chosen by the user (recorded on change, not exported) */

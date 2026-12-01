@@ -39,5 +39,10 @@
     "Presence": "Presence",
     "Holiday": "Holiday",
     "Guests": "Guests",
-    "Alarm system": "Alarm system"
+    "Alarm system": "Alarm system",
+    "Analysis": "Analysis",
+    "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.",
+    "Analysed days": "Analysed days",
+    "More days improve the recognition of schedules; fewer days need less memory": "More days improve the recognition of schedules; fewer days need less memory",
+    "Analyse now": "Analyse now"
 }

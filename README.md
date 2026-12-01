@@ -33,6 +33,26 @@ Cortex uses no cloud AI. All decisions are derived locally from what happens in 
 - **Records presence and modes** chosen in the settings (presence, holiday, guests, alarm system) on every change. They often explain behaviour better than the time of day. They stay on your system and are **never** part of the anonymous export.
 - **Shows statistics** as states: manual/automated actions today, share of manual actions, adapters with unknown origin, the most recent actions in plain text (`stats.recentText`).
 
+## Analysis
+
+Many automations cannot be recognised at the moment they happen – a Hue bridge switching the light off 170 s after the last motion, a floor heating valve on a 15-minute cycle, a voice assistant routine at 6:00. They do show in the recorded data, though: automations are punctual, persons are not. Every night (and on request in the instance settings), Cortex analyses the last 14 days and learns these patterns for your installation:
+
+| Reason | Meaning | Counts as |
+|---|---|---|
+| `command` | user interface or voice assistant, including routines started by voice | manual |
+| `button` | a button was pressed right before | manual |
+| `device` | changed at the device, no automation found | manual |
+| `script` / `external` | logic adapter / reaction of a bridge to a sensor | automated |
+| `afterrun` | constant delay after a motion sensor became inactive | automated |
+| `warning` | constant gap between two changes (dim, then off) | automated |
+| `heating` / `regulator` | output of a heating function / switches very often without commands | automated |
+| `fade` | many small steps within minutes (scene transition) | automated |
+| `schedule` | same time of day (± 90 s) on at least 4 days | automated |
+
+A blind reporting its target position after a command, the status channel of an actuator and a routine switching devices of several systems all belong to the action that caused them.
+
+Results under `cortex.0.analysis`: manual actions per day, share of manual actions, actions per day with reasons, what Cortex has learned (afterrun delays, controllers, schedules) and the most recent manual actions in plain text (`recentManualText`). The statistics under `cortex.0.stats` are raw values of the current day before this cleanup.
+
 ## Helping to check the detection
 
 Look at `cortex.0.stats.recentText` from time to time: does the origin of each action match what really happened? If you would like to help improve Cortex, create an **anonymous export** in the instance settings and attach it to an issue. The export contains times, values, roles and the origin of each event and the outdoor/room values – **no names, rooms, object IDs, presence or modes** (IDs are replaced by a hash with a random secret of your installation).
@@ -52,6 +72,7 @@ Look at `cortex.0.stats.recentText` from time to time: does the origin of each a
 | Outdoor values | – | States recorded as outdoor context values, each with its kind (temperature, brightness …); outdoor sensors assigned to a room like "Garden" belong here |
 | Presence and modes | – | States recorded on every change as presence, holiday, guests or alarm system; never exported |
 | Keep events | 60 days | Older days are deleted |
+| Analysed days | 14 | Days the nightly analysis looks at (7–60) |
 
 Requirements: js-controller ≥ 6.0.11, Admin ≥ 7.6.20, Node.js ≥ 22.
 

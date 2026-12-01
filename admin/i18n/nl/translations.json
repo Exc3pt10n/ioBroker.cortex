@@ -39,5 +39,10 @@
     "Presence": "Aanwezigheid",
     "Holiday": "Vakantie",
     "Guests": "Gasten",
-    "Alarm system": "Alarmsysteem"
+    "Alarm system": "Alarmsysteem",
+    "Analysis": "Analyse",
+    "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Elke nacht scheidt Cortex de handmatige acties van automatiseringen (bewegingsmelders, regelaars, schema's, routines …) en toont het resultaat onder cortex.0.analysis.",
+    "Analysed days": "Geanalyseerde dagen",
+    "More days improve the recognition of schedules; fewer days need less memory": "Meer dagen verbeteren de herkenning van schema's; minder dagen hebben minder geheugen nodig",
+    "Analyse now": "Nu analyseren"
 }

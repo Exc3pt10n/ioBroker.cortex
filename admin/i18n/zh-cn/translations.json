@@ -39,5 +39,10 @@
     "Presence": "在场",
     "Holiday": "度假",
     "Guests": "访客",
-    "Alarm system": "报警系统"
+    "Alarm system": "报警系统",
+    "Analysis": "分析",
+    "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Cortex 每晚将手动操作与自动化（运动传感器、调节器、计划、例程……）分开，并在 cortex.0.analysis 下显示结果。",
+    "Analysed days": "分析天数",
+    "More days improve the recognition of schedules; fewer days need less memory": "天数越多，计划识别越好；天数越少，所需内存越少",
+    "Analyse now": "立即分析"
 }

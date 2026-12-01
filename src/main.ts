@@ -9,11 +9,16 @@ import { ContextLog, EventLog, type ContextSample } from './lib/eventlog';
 import { buildExport } from './lib/export';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
+import { analyse, describeManual, stateInfo } from './lib/analysis';
 
 /** Write buffered events and update the statistics states */
 const FLUSH_INTERVAL_MS = 60_000;
 /** Look for new or removed devices */
 const RESCAN_INTERVAL_MS = 60 * 60_000;
+/** Nightly analysis: at this hour, once per day */
+const ANALYSIS_HOUR = 3;
+/** First analysis after a start: give the adapter time to settle */
+const ANALYSIS_START_DELAY_MS = 2 * 60_000;
 /** Sample the context values (outdoor temperature …) */
 const CONTEXT_INTERVAL_MS = 15 * 60_000;
 
@@ -23,6 +28,9 @@ class Cortex extends utils.Adapter {
     private log_?: EventLog;
     private context?: ContextLog;
     private lastContextSample = 0;
+    private analysing = false;
+    private lastAnalysisDay = '';
+    private analysisTimer?: ioBroker.Timeout;
     private contextSources: ContextSource[] = [];
     /** Presence and mode states, recorded on every change */
     private modes = new Map<string, ContextSource>();
@@ -67,6 +75,7 @@ class Cortex extends utils.Adapter {
 
         this.flushTimer = this.setInterval(() => void this.tick(), FLUSH_INTERVAL_MS);
         this.rescanTimer = this.setInterval(() => void this.rescan(), RESCAN_INTERVAL_MS);
+        this.analysisTimer = this.setTimeout(() => void this.runAnalysis(), ANALYSIS_START_DELAY_MS);
     }
 
     /**
@@ -79,7 +88,12 @@ class Cortex extends utils.Adapter {
                 instanceObjects?: (ioBroker.SettableObject & { _id: string })[];
             };
             for (const { _id, ...obj } of ioPackage.instanceObjects ?? []) {
-                await this.setObjectNotExistsAsync(_id, obj);
+                if (await this.getObjectAsync(_id)) {
+                    // Names, roles and units of a newer version; the value is kept
+                    await this.extendObjectAsync(_id, { common: obj.common } as Partial<ioBroker.Object>);
+                } else {
+                    await this.setObjectNotExistsAsync(_id, obj);
+                }
             }
         } catch (e) {
             this.log.warn(`Checking the objects of the instance failed: ${(e as Error).message}`);
@@ -251,6 +265,57 @@ class Cortex extends utils.Adapter {
         } catch (e) {
             this.log.warn(`Writing the event log failed: ${(e as Error).message}`);
         }
+        const now = new Date();
+        if (now.getHours() >= ANALYSIS_HOUR && this.lastAnalysisDay !== dayKey(now.getTime())) {
+            await this.runAnalysis();
+        }
+    }
+
+    private analysisDays(): number {
+        return clamp(this.config.analysisDays, 7, 60, 14);
+    }
+
+    /**
+     * Cleanup of the recorded days: which actions were manual, which automated, and what Cortex has learned.
+     * Runs nightly, after a start and on request; never twice at the same time.
+     */
+    private async runAnalysis(): Promise<string> {
+        if (this.analysing || !this.log_) {
+            return 'Analysis is already running';
+        }
+        this.analysing = true;
+        const started = Date.now();
+        try {
+            await this.log_.flush();
+            const days = (await this.log_.days()).slice(-this.analysisDays());
+            const events = [];
+            for (const day of days) {
+                events.push(...(await this.log_.readDay(day)));
+            }
+            const result = analyse(events, stateInfo(this.observed.values()), this.lookup);
+            this.lastAnalysisDay = dayKey(started);
+            await this.setStateAsync('analysis.lastRun', started, true);
+            await this.setStateAsync('analysis.manualPerDay', result.manualPerDay, true);
+            await this.setStateAsync('analysis.manualShare', result.manualShare, true);
+            await this.setStateAsync('analysis.days', JSON.stringify(result.days), true);
+            await this.setStateAsync('analysis.learned', JSON.stringify(result.learned), true);
+            await this.setStateAsync('analysis.recentManual', JSON.stringify(result.recentManual), true);
+            await this.setStateAsync(
+                'analysis.recentManualText',
+                result.recentManual.slice(0, 15).map(describeManual).join('\n'),
+                true,
+            );
+            const message = `Analysed ${events.length} events of ${days.length} days in ${Date.now() - started} ms: ${
+                result.manualPerDay ?? '–'
+            } manual actions per day`;
+            this.log.info(message);
+            return message;
+        } catch (e) {
+            this.log.error(`Analysis failed: ${(e as Error).message}`);
+            throw e;
+        } finally {
+            this.analysing = false;
+        }
     }
 
     private async sampleContext(): Promise<void> {
@@ -296,6 +361,14 @@ class Cortex extends utils.Adapter {
     private async onMessage(obj: ioBroker.Message): Promise<void> {
         if (!obj?.command || !obj.callback) {
             return;
+        }
+        if (obj.command === 'analyse') {
+            try {
+                const message = await this.runAnalysis();
+                this.sendTo(obj.from, obj.command, { result: message }, obj.callback);
+            } catch (e) {
+                this.sendTo(obj.from, obj.command, { error: (e as Error).message }, obj.callback);
+            }
         }
         if (obj.command === 'export') {
             try {
@@ -348,6 +421,9 @@ class Cortex extends utils.Adapter {
             }
             if (this.rescanTimer) {
                 this.clearInterval(this.rescanTimer);
+            }
+            if (this.analysisTimer) {
+                this.clearTimeout(this.analysisTimer);
             }
             await this.log_?.flush();
             await this.context?.flush();

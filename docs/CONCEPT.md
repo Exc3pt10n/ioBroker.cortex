@@ -159,6 +159,11 @@ Zweiter Export (27.11.–1.12., knapp 4 Tage, ~30.000 Ereignisse):
   - Taster, die ioBroker nicht kennt (beim Benutzer: klassische HM-PB-2-WM55-2 ohne eigene Instanz), liefern keinen
     Beweis; ihre Aktionen bleiben „am Gerät“ (dort richtig: Handgriff)
 
+**Im Adapter (seit 1.12.2026):** Die Bereinigung läuft nachts um 3 Uhr, nach dem Start und per Button über die
+letzten 14 Tage (einstellbar 7–60) und schreibt nach `cortex.0.analysis`: Handgriffe pro Tag, Anteil, Tageswerte mit
+Begründungen, Gelerntes, letzte Handgriffe. `cortex.0.stats` bleibt als Rohstatistik des laufenden Tages.
+Laufzeit nach Umstellung auf sortierte Listen und Schiebefenster: 24 Tage (~180.000 Ereignisse) in 0,25 s statt 4 s.
+
 Umsetzung: `src/lib/cleanup.ts` (reine Funktion, Tests mit künstlichen Daten nach denselben Mustern);
 `scripts/analyze-export.ts` wendet sie auf einen anonymen Export an. Echte Exporte kommen nicht ins Repository.
 

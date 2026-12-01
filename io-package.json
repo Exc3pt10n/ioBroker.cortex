@@ -98,7 +98,8 @@
         "retentionDays": 60,
         "contextValues": [],
         "contextRooms": true,
-        "modeValues": []
+        "modeValues": [],
+        "analysisDays": 14
     },
     "objects": [],
     "instanceObjects": [
@@ -238,12 +239,129 @@
             "native": {}
         },
         {
+            "_id": "analysis",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Analysis (after the cleanup)",
+                    "de": "Auswertung (nach der Bereinigung)"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.lastRun",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Last analysis",
+                    "de": "Letzte Auswertung"
+                },
+                "type": "number",
+                "role": "date",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.manualPerDay",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Manual actions per day (average of the last 7 days)",
+                    "de": "Handgriffe pro Tag (Mittel der letzten 7 Tage)"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.manualShare",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Share of manual actions (last 7 days)",
+                    "de": "Anteil Handgriffe (letzte 7 Tage)"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false,
+                "unit": "%"
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.days",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Actions per day (JSON)",
+                    "de": "Aktionen pro Tag (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.learned",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Learned automations (JSON)",
+                    "de": "Erkannte Automationen (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.recentManual",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Recent manual actions (JSON)",
+                    "de": "Letzte Handgriffe (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "analysis.recentManualText",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Recent manual actions",
+                    "de": "Letzte Handgriffe"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
             "_id": "stats",
             "type": "channel",
             "common": {
                 "name": {
-                    "en": "Statistics (today)",
-                    "de": "Statistik (heute)"
+                    "en": "Raw statistics of today (before the cleanup)",
+                    "de": "Rohstatistik heute (vor der Bereinigung)"
                 }
             },
             "native": {}
@@ -253,8 +371,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Manual actions today",
-                    "de": "Manuelle Aktionen heute"
+                    "en": "Manual actions today (raw)",
+                    "de": "Manuelle Aktionen heute (roh)"
                 },
                 "type": "number",
                 "role": "value",
@@ -269,8 +387,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Automated actions today (ioBroker and outside)",
-                    "de": "Automatische Aktionen heute (ioBroker und außerhalb)"
+                    "en": "Automated actions today (ioBroker and outside) (raw)",
+                    "de": "Automatische Aktionen heute (ioBroker und außerhalb) (roh)"
                 },
                 "type": "number",
                 "role": "value",
@@ -285,8 +403,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Actions with unknown origin today",
-                    "de": "Aktionen unbekannter Herkunft heute"
+                    "en": "Actions with unknown origin today (raw)",
+                    "de": "Aktionen unbekannter Herkunft heute (roh)"
                 },
                 "type": "number",
                 "role": "value",
@@ -301,8 +419,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Share of manual actions",
-                    "de": "Anteil manueller Aktionen"
+                    "en": "Share of manual actions (raw)",
+                    "de": "Anteil manueller Aktionen (roh)"
                 },
                 "type": "number",
                 "role": "value",
@@ -317,8 +435,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Adapters with unknown origin",
-                    "de": "Adapter unbekannter Herkunft"
+                    "en": "Adapters with unknown origin (raw)",
+                    "de": "Adapter unbekannter Herkunft (roh)"
                 },
                 "type": "string",
                 "role": "text",
@@ -332,8 +450,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Statistics today (JSON)",
-                    "de": "Statistik heute (JSON)"
+                    "en": "Statistics today (JSON) (raw)",
+                    "de": "Statistik heute (JSON) (roh)"
                 },
                 "type": "string",
                 "role": "json",
@@ -347,8 +465,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Recent actions (JSON)",
-                    "de": "Letzte Aktionen (JSON)"
+                    "en": "Recent actions (JSON) (raw)",
+                    "de": "Letzte Aktionen (JSON) (roh)"
                 },
                 "type": "string",
                 "role": "json",
@@ -362,8 +480,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Recent actions",
-                    "de": "Letzte Aktionen"
+                    "en": "Recent actions (raw)",
+                    "de": "Letzte Aktionen (roh)"
                 },
                 "type": "string",
                 "role": "text",
