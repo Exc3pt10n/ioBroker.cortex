@@ -213,6 +213,19 @@ describe('cleanup', () => {
         );
     });
 
+    it('a warning on one state and the switch-off on another state of the same device', () => {
+        const events: RecordedEvent[] = [];
+        for (let i = 0; i < 10; i++) {
+            const start = at(0, 0, 9 + i * 13, 22);
+            // Night light: dim to 2 % (brightness), off 30 s later (on/off only)
+            events.push(e(start, 'hue.0.hall.bri', 2, 'device', 'hue'));
+            events.push(e(start + 30_000, 'hue.0.hall.on', false, 'device', 'hue'));
+        }
+        const { actions, learned } = cleanup(events, states);
+        assert.equal(learned.warningGapSec, 30);
+        assert.equal(summarize(actions).verdict.manual, 0);
+    });
+
     it('a blind moved at a wall switch is one action until its final position', () => {
         const blind: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drbl4', category: 'blind' };
         const local = new Map([...states, ['hm.0.drbl4.1.LEVEL', blind], ['hm.0.drbl4.2.LEVEL', blind]]);

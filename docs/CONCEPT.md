@@ -168,7 +168,9 @@ Prüfung am 1.12. mit Rückmeldung des Benutzers (Wandtaster Küche, Alexa, Hue-
   Ausschalten für das nächste Einschalten)
 - Beobachtung: Nicht jeder HmIP-Wandtaster meldet Drücke an die CCU (Schlafzimmer ja, Küche nein) – die Einstufung
   „Handgriff am Gerät“ bleibt dort trotzdem richtig
-- Ergebnis über 4,5 Tage: 347 statt 431 Handgriffe
+- **Vorwarnung und Übergang pro Gerät statt pro State:** nachts dimmt die Bridge auf 2 % (Helligkeit) und schaltet
+  30 s später aus (Schalter) – zwei States derselben Lampe
+- Ergebnis über 4,5 Tage: 341 statt 431 Handgriffe
 
 **Im Adapter (seit 1.12.2026):** Die Bereinigung läuft nachts um 3 Uhr, nach dem Start und per Button über die
 letzten 14 Tage (einstellbar 7–60) und schreibt nach `cortex.0.analysis`: Handgriffe pro Tag, Anteil, Tageswerte mit

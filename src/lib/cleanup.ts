@@ -509,14 +509,15 @@ export function cleanup(
     }
 
     // 4. Warning: constant gap between two changes of the same device (dim, then off)
-    const byId = new Map<string, Action[]>();
+    // Per device, not per state: a lamp dims (brightness) and then switches off (on/off) – two states, one device
+    const byDevice = new Map<string, Action[]>();
     for (const action of actions) {
-        for (const id of action.ids) {
-            append(byId, id, action);
+        for (const device of new Set(action.ids.map(id => states.get(id)?.device ?? id))) {
+            append(byDevice, device, action);
         }
     }
     const gaps: number[] = [];
-    for (const list of byId.values()) {
+    for (const list of byDevice.values()) {
         for (let i = 1; i < list.length; i++) {
             const gap = Math.round((list[i].start - list[i - 1].start) / 1000);
             if (gap >= 5 && gap <= 120 && !isCommand(list[i]) && !isCommand(list[i - 1])) {
@@ -527,7 +528,7 @@ export function cleanup(
     const gap = peak(gaps, 1, 8, 0.1);
     if (gap !== undefined) {
         learned.warningGapSec = gap;
-        for (const list of byId.values()) {
+        for (const list of byDevice.values()) {
             for (let i = 1; i < list.length; i++) {
                 const [first, second] = [list[i - 1], list[i]];
                 if (
@@ -545,7 +546,7 @@ export function cleanup(
     }
 
     // 5. Fade: many small steps of one device within minutes
-    for (const list of byId.values()) {
+    for (const list of byDevice.values()) {
         const devices = list.filter(a => isDevice(a) || a.reason === 'fade');
         // Sliding window of ± 150 s around each action (the list is in time order)
         let lo = 0;
