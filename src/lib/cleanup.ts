@@ -15,6 +15,8 @@ export interface StateInfo {
     device?: string;
     /** Output of a heating function (enum.functions) */
     heating?: boolean;
+    /** light, dimmer, blind … (from the relevance filter) */
+    category?: string;
 }
 
 export type Verdict = 'manual' | 'automated' | 'unknown';
@@ -30,6 +32,7 @@ export type Verdict = 'manual' | 'automated' | 'unknown';
  * - fade: many small steps of one device within minutes (gradual transition of a scene)
  * - schedule: same device, same value, same time of day on several days (± 90 s)
  * - button: a button was pressed right before – proof of a person, whoever switched (bridge, central unit, link)
+ * - background: brightness of a lamp that is off – invisible, e.g. a bridge preparing the next switch-on
  */
 export type Reason =
     | 'command'
@@ -43,7 +46,8 @@ export type Reason =
     | 'warning'
     | 'fade'
     | 'schedule'
-    | 'button';
+    | 'button'
+    | 'background';
 
 export interface Action {
     start: number;
@@ -83,6 +87,8 @@ export interface CleanupOptions {
     targetMs: number;
     /** A change this soon after a button press was made by a person */
     buttonMs: number;
+    /** Reports of a blind this soon after its previous report belong to the same travel */
+    travelMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
     /** Tolerance when matching a learned delay */
@@ -98,6 +104,7 @@ export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     deviceMs: 5_000,
     targetMs: 180_000,
     buttonMs: 3_000,
+    travelMs: 60_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -219,7 +226,11 @@ function group(events: RecordedEvent[], states: Map<string, StateInfo>, options:
             action = undefined;
         }
         const deviceAction = device ? openDevices.get(device) : undefined;
-        if (!action && deviceAction && e.t - deviceAction.end <= options.deviceMs) {
+        // A blind travels for up to a minute and reports its final position at the end: still the same action
+        const deviceWindow = states.get(e.id)?.category === 'blind' ? options.travelMs : options.deviceMs;
+        // Reports attached to a command by the recorder (c) are reports, not new commands
+        const isReport = !COMMANDS.includes(e.o) || e.c === 1;
+        if (!action && deviceAction && isReport && e.t - deviceAction.end <= deviceWindow) {
             action = deviceAction;
         }
         if (!action && lastCommand && !COMMANDS.includes(e.o) && e.t - lastCommand.start <= options.routineMs) {
@@ -313,6 +324,35 @@ function mergeTargets(actions: Action[], states: Map<string, StateInfo>, options
         result.push(action);
     }
     return result;
+}
+
+/** Brightness of a lamp that is off: the bridge prepares the next switch-on, nobody sees it */
+function markBackground(actions: Action[], events: RecordedEvent[], states: Map<string, StateInfo>): void {
+    // On/off reports per device, in time order
+    const switches = new Map<string, { times: number[]; values: boolean[] }>();
+    for (const e of events) {
+        const info = states.get(e.id);
+        if (typeof e.v === 'boolean' && info?.category === 'light' && info.device) {
+            const list = switches.get(info.device) ?? { times: [], values: [] };
+            list.times.push(e.t);
+            list.values.push(e.v);
+            switches.set(info.device, list);
+        }
+    }
+    const isOffBefore = (device: string, t: number): boolean => {
+        const list = switches.get(device);
+        const index = list ? lastIndexAtOrBefore(list.times, t - 1) : -1;
+        return !!list && index >= 0 && !list.values[index];
+    };
+    for (const action of actions.filter(isDevice)) {
+        if (!action.events.every(e => states.get(e.id)?.category === 'dimmer')) {
+            continue;
+        }
+        const devices = [...new Set(action.events.map(e => states.get(e.id)?.device ?? e.id))];
+        if (devices.every(device => isOffBefore(device, action.start))) {
+            setReason(action, 'background', 'brightness of a lamp that is off');
+        }
+    }
 }
 
 function isDevice(action: Action): boolean {
@@ -415,7 +455,10 @@ export function cleanup(
         options,
     );
 
-    // 2. Afterrun: constant delay after a sensor became inactive, learned per sensor
+    // 2. Background: brightness changes of a lamp that is off are invisible – no action at all
+    markBackground(actions, actionEvents, states);
+
+    // 3. Afterrun: constant delay after a sensor became inactive, learned per sensor
     const ends: SensorEnds = new Map();
     for (const e of sensorEvents) {
         if (inactive(e.v)) {
@@ -465,7 +508,7 @@ export function cleanup(
         }
     }
 
-    // 3. Warning: constant gap between two changes of the same device (dim, then off)
+    // 4. Warning: constant gap between two changes of the same device (dim, then off)
     const byId = new Map<string, Action[]>();
     for (const action of actions) {
         for (const id of action.ids) {
@@ -501,7 +544,7 @@ export function cleanup(
         }
     }
 
-    // 4. Fade: many small steps of one device within minutes
+    // 5. Fade: many small steps of one device within minutes
     for (const list of byId.values()) {
         const devices = list.filter(a => isDevice(a) || a.reason === 'fade');
         // Sliding window of ± 150 s around each action (the list is in time order)
@@ -523,7 +566,7 @@ export function cleanup(
         }
     }
 
-    // 5. Button: a press right before a change (any instance – a central unit may link a button of one interface to
+    // 6. Button: a press right before a change (any instance – a central unit may link a button of one interface to
     //    an actuator of another). Only changes not explained otherwise; a press proves the person.
     const pressTimes = presses.map(p => p.t);
     for (const action of actions.filter(a => isDevice(a) || a.reason === 'external')) {
@@ -533,7 +576,7 @@ export function cleanup(
         }
     }
 
-    // 6. Schedule: same state, same value, same time of day on several days
+    // 7. Schedule: same state, same value, same time of day on several days
     const candidates = actions.filter(a => a.reason === 'device' || a.reason === 'command');
     const slots = new Map<string, { action: Action; day: string; second: number }[]>();
     for (const action of candidates) {
@@ -579,7 +622,10 @@ export function cleanup(
     }
 
     return {
-        actions: [...actions, ...regulatorActions].sort((a, b) => a.start - b.start),
+        // Invisible changes are no actions at all
+        actions: [...actions.filter(a => a.reason !== 'background'), ...regulatorActions].sort(
+            (a, b) => a.start - b.start,
+        ),
         learned,
     };
 }

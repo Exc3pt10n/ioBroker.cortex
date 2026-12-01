@@ -159,6 +159,17 @@ Zweiter Export (27.11.–1.12., knapp 4 Tage, ~30.000 Ereignisse):
   - Taster, die ioBroker nicht kennt (beim Benutzer: klassische HM-PB-2-WM55-2 ohne eigene Instanz), liefern keinen
     Beweis; ihre Aktionen bleiben „am Gerät“ (dort richtig: Handgriff)
 
+Prüfung am 1.12. mit Rückmeldung des Benutzers (Wandtaster Küche, Alexa, Hue-Bewegungsmelder) – zwei neue Regeln:
+
+- **Rollladenfahrt:** Meldungen desselben Rollladens bis 60 s nach der vorigen gehören zur selben Fahrt. Eine Fahrt am
+  Taster meldet ihre Endposition erst nach 20–30 s und zählte sonst als zweiter Handgriff (bei Befehlen löst das „Ziel
+  erreicht“, bei Tastern fehlt der Zielwert)
+- **Unsichtbare Änderung:** Helligkeit einer ausgeschalteten Lampe ist keine Aktion (die Hue-Bridge setzt sie nach dem
+  Ausschalten für das nächste Einschalten)
+- Beobachtung: Nicht jeder HmIP-Wandtaster meldet Drücke an die CCU (Schlafzimmer ja, Küche nein) – die Einstufung
+  „Handgriff am Gerät“ bleibt dort trotzdem richtig
+- Ergebnis über 4,5 Tage: 347 statt 431 Handgriffe
+
 **Im Adapter (seit 1.12.2026):** Die Bereinigung läuft nachts um 3 Uhr, nach dem Start und per Button über die
 letzten 14 Tage (einstellbar 7–60) und schreibt nach `cortex.0.analysis`: Handgriffe pro Tag, Anteil, Tageswerte mit
 Begründungen, Gelerntes, letzte Handgriffe. `cortex.0.stats` bleibt als Rohstatistik des laufenden Tages.

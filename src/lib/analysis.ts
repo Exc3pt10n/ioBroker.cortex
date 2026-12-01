@@ -51,7 +51,13 @@ const MAX_RECENT = 30;
 export function stateInfo(states: Iterable<ObservedState>): Map<string, StateInfo> {
     const result = new Map<string, StateInfo>();
     for (const s of states) {
-        result.set(s.id, { kind: s.kind, instance: s.instance, device: s.device, heating: s.heating });
+        result.set(s.id, {
+            kind: s.kind,
+            instance: s.instance,
+            device: s.device,
+            heating: s.heating,
+            category: s.category,
+        });
     }
     return result;
 }

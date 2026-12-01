@@ -37,7 +37,13 @@ const header = lines[0] as unknown as Header;
 const states = new Map<string, StateInfo>();
 const category = new Map<string, string>();
 for (const s of header.states) {
-    states.set(s.key, { kind: s.kind, instance: s.instance, device: s.device ?? s.key, heating: s.heating });
+    states.set(s.key, {
+        kind: s.kind,
+        instance: s.instance,
+        device: s.device ?? s.key,
+        heating: s.heating,
+        category: s.category,
+    });
     category.set(s.key, s.category);
 }
 // In the export the anonymous key takes the place of the ID

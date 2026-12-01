@@ -49,7 +49,7 @@ Many automations cannot be recognised at the moment they happen – a Hue bridge
 | `fade` | many small steps within minutes (scene transition) | automated |
 | `schedule` | same time of day (± 90 s) on at least 4 days | automated |
 
-A blind reporting its target position after a command, the status channel of an actuator and a routine switching devices of several systems all belong to the action that caused them.
+Brightness changes of a lamp that is off are no actions. A blind travelling after a press reports its final position up to a minute later – still the same action. A blind reporting its target position after a command, the status channel of an actuator and a routine switching devices of several systems all belong to the action that caused them.
 
 Results under `cortex.0.analysis`: manual actions per day, share of manual actions, actions per day with reasons, what Cortex has learned (afterrun delays, controllers, schedules) and the most recent manual actions in plain text (`recentManualText`). The statistics under `cortex.0.stats` are raw values of the current day before this cleanup.
 

@@ -213,6 +213,46 @@ describe('cleanup', () => {
         );
     });
 
+    it('a blind moved at a wall switch is one action until its final position', () => {
+        const blind: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drbl4', category: 'blind' };
+        const local = new Map([...states, ['hm.0.drbl4.1.LEVEL', blind], ['hm.0.drbl4.2.LEVEL', blind]]);
+        const t = at(0, 8, 57, 36);
+        const { actions } = cleanup(
+            [
+                e(t, 'hm.1.button.PRESS_SHORT', true, 'button', 'hm'),
+                e(t + 700, 'hm.0.drbl4.1.LEVEL', 2, 'device', 'hm'),
+                e(t + 1400, 'hm.0.drbl4.1.LEVEL', 7, 'device', 'hm'),
+                e(t + 20_500, 'hm.0.drbl4.1.LEVEL', 100, 'device', 'hm'),
+                e(t + 30_000, 'hm.0.drbl4.2.LEVEL', 100, 'device', 'hm'),
+            ],
+            local,
+        );
+        assert.equal(actions.length, 1);
+        assert.equal(actions[0].reason, 'button');
+        assert.equal(actions[0].events.length, 4);
+    });
+
+    it('brightness of a lamp that is off is no action', () => {
+        const lamp: StateInfo = { kind: 'action', instance: 'hue.1', device: 'hue.1.top', category: 'light' };
+        const bri: StateInfo = { kind: 'action', instance: 'hue.1', device: 'hue.1.top', category: 'dimmer' };
+        const local = new Map([...states, ['hue.1.top.on', lamp], ['hue.1.top.bri', bri]]);
+        const t = at(0, 7, 52, 12);
+        const { actions } = cleanup(
+            [
+                e(t, 'hue.1.top.on', false, 'device', 'hue'),
+                e(t + 20_000, 'hue.1.top.bri', 50, 'device', 'hue'),
+                // Switched on again later: a brightness change while on counts
+                e(t + 600_000, 'hue.1.top.on', true, 'device', 'hue'),
+                e(t + 660_000, 'hue.1.top.bri', 80, 'device', 'hue'),
+            ],
+            local,
+        );
+        assert.deepEqual(
+            actions.map(a => a.events[0].v),
+            [false, true, 80],
+        );
+    });
+
     it('commands are never reclassified', () => {
         const events: RecordedEvent[] = [];
         for (let day = 0; day < 5; day++) {
