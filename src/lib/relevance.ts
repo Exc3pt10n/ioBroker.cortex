@@ -157,7 +157,8 @@ export function readableName(id: string, objects: ObjectMap, lang: string): stri
     const [parentId, grandParentId] = parents(id);
     const parentName = parentId ? getName(objects[parentId], lang) : undefined;
     if (parentName && !isTechnical(parentName, parentId)) {
-        return ownUseful && ownUseful !== parentName ? `${parentName} ${ownUseful}` : parentName;
+        // The own name only repeats the channel name ("Floor heating:2" / "Floor heating:2.STATE")
+        return ownUseful && !ownUseful.includes(parentName) ? `${parentName} ${ownUseful}` : parentName;
     }
     const grandParentName = grandParentId ? getName(objects[grandParentId], lang) : undefined;
     if (grandParentName && !isTechnical(grandParentName, grandParentId)) {

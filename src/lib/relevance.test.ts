@@ -36,6 +36,8 @@ const objects: ObjectMap = {
     'hm-rpc.0.XYZ.1.LEVEL': state('value.blind', 'number', false, 'XYZ0000000001:1.LEVEL'),
     'hm-rpc.0.XYZ.2': channel('Living room blind'),
     'hm-rpc.0.XYZ.2.LEVEL': state('level.blind', 'number', true, 'XYZ0000000001:2.LEVEL'),
+    'hm-rpc.0.FBH.2': channel('Floor heating:2'),
+    'hm-rpc.0.FBH.2.STATE': state('state', 'boolean', false, 'Floor heating:2.STATE'),
     'hm-rpc.0.SW.9': channel('SW00000000009:9'),
     'hm-rpc.0.SW.9.STATE': state('state', 'boolean', false, 'STATE'),
     'philips-hue.0.lights.Leuchte_Einfahrt.on': state('switch.light', 'boolean', true, 'On'),
@@ -81,6 +83,7 @@ describe('findRelevant', () => {
             'hm-rpc.0.ABC.1.STATE',
             'hm-rpc.0.DEF.1.MOTION',
             'hm-rpc.0.FAL.2.STATE',
+            'hm-rpc.0.FBH.2.STATE',
             'hm-rpc.0.SW.9.STATE',
             'hm-rpc.0.WRC.1.PRESS_SHORT',
             'hm-rpc.0.XYZ.1.LEVEL',
@@ -106,6 +109,8 @@ describe('findRelevant', () => {
         // Technical channel names (serial numbers): device name plus channel
         assert.equal(result.get('hm-rpc.0.XYZ.1.LEVEL')!.name, 'Blind actuator (1)');
         assert.equal(result.get('hm-rpc.0.XYZ.2.LEVEL')!.name, 'Living room blind');
+        // A state name that only repeats the channel name
+        assert.equal(result.get('hm-rpc.0.FBH.2.STATE')!.name, 'Floor heating:2');
         // No parent object: the key of the parent
         assert.equal(result.get('philips-hue.0.lights.Leuchte_Einfahrt.on')!.name, 'Leuchte Einfahrt');
     });
