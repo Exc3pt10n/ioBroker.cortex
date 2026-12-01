@@ -114,6 +114,27 @@ describe('cleanup', () => {
         assert.equal(actions[1].reason, 'device');
     });
 
+    it('a blind reporting the target position after 30 s of travel belongs to the command', () => {
+        const blind: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drbl4' };
+        const local = new Map([...states, ['hm.0.drbl4.2.LEVEL', blind], ['hm.0.drbl4.1.LEVEL', blind]]);
+        const t = at(0, 17, 4);
+        const { actions } = cleanup(
+            [
+                e(t, 'hm.0.drbl4.2.LEVEL', 0, 'script', 'shuttercontrol'),
+                e(t + 1000, 'hm.0.drbl4.1.LEVEL', 95, 'script', 'shuttercontrol'),
+                e(t + 28_000, 'hm.0.drbl4.1.LEVEL', 0, 'device', 'hm'),
+                e(t + 28_300, 'hm.0.drbl4.2.LEVEL', 0, 'device', 'hm'),
+                // Later a person moves the blind to another position at the wall switch
+                e(t + 90_000, 'hm.0.drbl4.1.LEVEL', 40, 'device', 'hm'),
+            ],
+            local,
+        );
+        assert.equal(actions.length, 2);
+        assert.equal(actions[0].reason, 'script');
+        assert.equal(actions[0].events.length, 4);
+        assert.equal(actions[1].reason, 'device');
+    });
+
     it('the status channel reporting seconds later belongs to the same action', () => {
         const status: StateInfo = { kind: 'action', instance: 'hm.0', device: 'hm.0.drs4' };
         const local = new Map([...states, ['hm.0.drs4.10.STATE', status], ['hm.0.drs4.9.STATE', status]]);

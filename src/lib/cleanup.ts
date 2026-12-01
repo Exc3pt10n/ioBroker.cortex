@@ -77,6 +77,8 @@ export interface CleanupOptions {
     burstMs: number;
     /** Changes of one device closer than this are one action (status channel reporting a few seconds later) */
     deviceMs: number;
+    /** A device reporting the value a command set within this time has reached the target (blind after 30 s) */
+    targetMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
     /** Tolerance when matching a learned delay */
@@ -90,6 +92,7 @@ export interface CleanupOptions {
 export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     burstMs: 2_000,
     deviceMs: 5_000,
+    targetMs: 180_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -244,6 +247,56 @@ function group(events: RecordedEvent[], states: Map<string, StateInfo>, options:
     return actions;
 }
 
+function sameValue(a: ioBroker.StateValue, b: ioBroker.StateValue): boolean {
+    if (typeof a === 'number' && typeof b === 'number') {
+        return Math.abs(a - b) <= 1;
+    }
+    return a === b;
+}
+
+/**
+ * Target reached: a device reporting exactly the value a command set on the same device shortly before belongs to the
+ * command – a blind reports its final position only after 30 s of travel, without reports in between.
+ */
+function mergeTargets(actions: Action[], states: Map<string, StateInfo>, options: CleanupOptions): Action[] {
+    const commands = new Map<string, { action: Action; value: ioBroker.StateValue; t: number }[]>();
+    const result: Action[] = [];
+    for (const action of actions) {
+        if (action.reason === 'device') {
+            const device = (e: RecordedEvent): string | undefined => states.get(e.id)?.device;
+            const target = (e: RecordedEvent): Action | undefined => {
+                const id = device(e);
+                return (commands.get(id ?? '') ?? [])
+                    .filter(c => e.t - c.t <= options.targetMs && sameValue(c.value, e.v))
+                    .map(c => c.action)
+                    .pop();
+            };
+            const targets = action.events.map(target);
+            const command = targets[0];
+            if (command && targets.every(t => t === command)) {
+                command.events.push(...action.events);
+                command.end = Math.max(command.end, action.end);
+                for (const id of action.ids) {
+                    if (!command.ids.includes(id)) {
+                        command.ids.push(id);
+                    }
+                }
+                continue;
+            }
+        }
+        if (COMMANDS.includes(action.origin)) {
+            for (const e of action.events.filter(ev => COMMANDS.includes(ev.o))) {
+                const id = states.get(e.id)?.device;
+                if (id) {
+                    commands.set(id, [...(commands.get(id) ?? []), { action, value: e.v, t: e.t }]);
+                }
+            }
+        }
+        result.push(action);
+    }
+    return result;
+}
+
 function isDevice(action: Action): boolean {
     return action.reason === 'device';
 }
@@ -322,8 +375,12 @@ export function cleanup(
             reason: states.get(e.id)?.heating ? 'heating' : 'regulator',
             verdict: 'automated',
         }));
-    const actions = group(
-        actionEvents.filter(e => !regulated.has(e.id)),
+    const actions = mergeTargets(
+        group(
+            actionEvents.filter(e => !regulated.has(e.id)),
+            states,
+            options,
+        ),
         states,
         options,
     );

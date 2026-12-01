@@ -135,6 +135,13 @@ Zweiter Export (27.11.–1.12., knapp 4 Tage, ~30.000 Ereignisse):
 
 - Heizungsfunktion greift: 23 Ausgänge markiert, 1.445 Schaltvorgänge als Regler erkannt
 - **Zeitplan-Regel bestätigt:** Alexa-Routine Klimaanlage 6:01 gefunden; außerdem Rollläden täglich 17:04/17:06 zu
+- Neue Regel **Ziel erreicht:** Meldet ein Gerät genau den Wert, den ein Befehl auf demselben Gerät bis zu 3 Minuten
+  vorher gesetzt hat, gehört die Meldung zum Befehl. Anlass: shuttercontrol fährt die Rollläden um ~17:04 (abhängig
+  vom Sonnenuntergang); die Endposition kommt nach ~28 s Fahrt ohne Zwischenmeldung – nach Ablauf des 10-s-Fensters.
+  Die Zeitplan-Regel hatte das als „täglich 17:04“ erkannt (Automation richtig, Begründung falsch); jetzt bleibt als
+  Zeitplan nur die Alexa-Routine 6:01
+- Bestätigt (Benutzer): Lichter in Abstellraum/Technikraum/HWR schalten CCU-Programme auf Tastendruck
+  (HM-PB-2-WM55-2) – Einstufung „Handgriff“ ist richtig, obwohl ein Programm schaltet
 - Neue Regel **Gerät:** Änderungen desselben Geräts innerhalb von 5 s sind eine Aktion (Homematic-Status-Kanal
   meldet 3–4 s nach dem Schaltkanal; jede Schaltung zählte doppelt)
 - Ergebnis: ~120 Handgriffe pro Tag. Offen sind vor allem ~80 Hue-Aktionen/Tag 10–40 s nach Bewegungsende – zeitlich
