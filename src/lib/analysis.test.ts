@@ -63,6 +63,10 @@ describe('analyse', () => {
         assert.deepEqual(result.learned.regulators, ['Floor heating']);
         assert.equal(result.recentManual.length, 8);
         assert.equal(describeManual(result.recentManual[0]), '22:45 Living room · Floor lamp → false (command)');
+        assert.equal(
+            describeManual({ ...result.recentManual[0], names: ['Floor lamp', 'All lights'], others: 1 }),
+            '22:45 Living room · Floor lamp (+1) → false (command)',
+        );
     });
 
     it('handles no data', () => {

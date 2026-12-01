@@ -157,8 +157,9 @@ describe('cleanup', () => {
         for (let i = 0; i < 10; i++) {
             const start = at(0, 6 + i, 15);
             events.push(e(start, 'hue.0.hall.bri', 50, 'device', 'hue'));
-            events.push(e(start + 30_000, 'hue.0.hall.on', false, 'device', 'hue'));
-            events.push(e(start + 30_200, 'hue.0.hall.bri', 0, 'device', 'hue'));
+            // Real gaps scatter around the learned one
+            events.push(e(start + 30_000 + (i % 3) * 600, 'hue.0.hall.on', false, 'device', 'hue'));
+            events.push(e(start + 30_200 + (i % 3) * 600, 'hue.0.hall.bri', 0, 'device', 'hue'));
         }
         // Scene with a gradual transition at 22:00
         for (let i = 0; i < 8; i++) {

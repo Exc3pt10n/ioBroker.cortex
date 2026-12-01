@@ -488,7 +488,8 @@ export function cleanup(
             for (let i = 1; i < list.length; i++) {
                 const [first, second] = [list[i - 1], list[i]];
                 if (
-                    Math.abs((second.start - first.start) / 1000 - gap) <= 1 &&
+                    // ± 2 s: the gap is learned in whole seconds, real gaps scatter around it (29.4 s, 30.6 s …)
+                    Math.abs((second.start - first.start) / 1000 - gap) <= 2 &&
                     !isCommand(first) &&
                     !isCommand(second)
                 ) {

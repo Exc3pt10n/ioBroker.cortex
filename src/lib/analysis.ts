@@ -20,6 +20,8 @@ export interface DaySummary {
 export interface ManualAction {
     t: number;
     names: string[];
+    /** Other devices changed by the same action (lamps of a scene, groups) */
+    others: number;
     room?: string;
     value: ioBroker.StateValue;
     reason: Reason;
@@ -99,6 +101,7 @@ export function analyse(
         .map(a => ({
             t: a.start,
             names: [...new Set(a.ids.map(name))],
+            others: new Set(a.ids.map(id => states.get(id)?.device ?? id)).size - 1,
             room: lookup(a.ids[0])?.room,
             value: a.events[0].v,
             reason: a.reason,
@@ -125,11 +128,12 @@ export function analyse(
     };
 }
 
-/** "18:02 Living room · Floor lamp → true (button)" */
+/** "18:02 Living room · Floor lamp (+2) → true (button)" */
 export function describeManual(action: ManualAction): string {
     const d = new Date(action.t);
     const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const names = action.names.slice(0, 3).join(', ') + (action.names.length > 3 ? ' …' : '');
+    // The first changed state names the action; channels of the same device are not repeated
+    const names = action.others ? `${action.names[0]} (+${action.others})` : action.names[0];
     const where = action.room ? `${action.room} · ${names}` : names;
     return `${time} ${where} → ${String(action.value)} (${action.reason})`;
 }
