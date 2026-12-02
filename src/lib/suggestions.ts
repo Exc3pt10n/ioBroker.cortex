@@ -1,0 +1,523 @@
+/**
+ * Suggestions: recurring manual actions at the same time of day, as automations worth creating.
+ *
+ * Only manual actions after the cleanup count, so existing automations are never suggested again. Days are the
+ * measure ("on 4 of 5 working days"), not the number of actions. The time refers to the clock or to sunrise/sunset,
+ * whichever scatters less. Every suggestion says in one sentence why it was made.
+ */
+import { createHash } from 'node:crypto';
+import type { Action } from './cleanup';
+import type { ObservedState } from './relevance';
+import { sunTimes } from './sun';
+
+export type Direction = 'on' | 'off' | 'open' | 'close';
+export type DayType = 'workdays' | 'weekend' | 'daily';
+export type Reference = 'clock' | 'sunrise' | 'sunset';
+
+export interface Suggestion {
+    id: string;
+    kind: 'time';
+    device: string;
+    /** State that was switched (the first one of the actions) */
+    stateId: string;
+    name: string;
+    room?: string;
+    category: string;
+    direction: Direction;
+    /** Typical value (e.g. brightness 70) */
+    value: ioBroker.StateValue;
+    days: DayType;
+    /** Typical time of day HH:MM (clock), or offset to the sun in minutes */
+    time: string;
+    reference: Reference;
+    offsetMinutes?: number;
+    /** Days with the action in the time window, of all observed days of this kind */
+    support: { days: number; of: number };
+    savingsPerWeek: number;
+    title: string;
+    reason: string;
+}
+
+export type FeedbackAction = 'accept' | 'reject' | 'snooze';
+
+export interface FeedbackEntry {
+    status: 'accepted' | 'rejected' | 'snoozed';
+    at: number;
+    /** Snoozed until */
+    until?: number;
+    /** Support when the user reacted – a rejected suggestion may only return with clearly more evidence */
+    days: number;
+    share: number;
+    rejections: number;
+    title: string;
+}
+
+export type FeedbackStore = Record<string, FeedbackEntry>;
+
+export interface SuggestionOptions {
+    /** Minimum number of days with the action at about the same time */
+    minDays: number;
+    /** Minimum share of the observed days of this kind */
+    minShare: number;
+    /** Half width of the time window in minutes */
+    windowMinutes: number;
+    lang: string;
+    location?: { latitude: number; longitude: number };
+}
+
+export const DEFAULT_SUGGESTION_OPTIONS: Omit<SuggestionOptions, 'lang'> = {
+    minDays: 4,
+    minShare: 0.6,
+    windowMinutes: 30,
+};
+
+/** Rules for showing a rejected suggestion again (concept: clearly more evidence, not before 90 days) */
+const RETURN_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
+const RETURN_FACTOR_DAYS = 2;
+const RETURN_PLUS_SHARE = 0.15;
+const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface Occurrence {
+    date: string;
+    second: number;
+    action: Action;
+    value: ioBroker.StateValue;
+}
+
+const DAY_SECONDS = 24 * 60 * 60;
+/** A pattern refers to the sun only within 2 h of sunrise/sunset … */
+const SUN_MAX_OFFSET = 2 * 60 * 60;
+/** … and once the sun has moved by at least 10 min in the observed days (otherwise clock and sun look alike) */
+const SUN_MIN_SHIFT = 10 * 60;
+
+function direction(category: string | undefined, value: ioBroker.StateValue): Direction | undefined {
+    if (category === 'blind') {
+        if (typeof value !== 'number') {
+            return undefined;
+        }
+        return value >= 80 ? 'open' : value <= 20 ? 'close' : undefined;
+    }
+    if (typeof value === 'boolean') {
+        return value ? 'on' : 'off';
+    }
+    if (typeof value === 'number') {
+        return value > 0 ? 'on' : 'off';
+    }
+    return undefined;
+}
+
+function localDate(ms: number): string {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function secondOfDay(ms: number): number {
+    const d = new Date(ms);
+    return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+}
+
+function isWeekend(date: string): boolean {
+    const [y, m, d] = date.split('-').map(Number);
+    const day = new Date(y, m - 1, d).getDay();
+    return day === 0 || day === 6;
+}
+
+function clock(seconds: number): string {
+    const s = ((Math.round(seconds) % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
+    return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
+}
+
+function median(values: number[]): number {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function spread(values: number[]): number {
+    const m = values.reduce((s, v) => s + v, 0) / values.length;
+    return Math.sqrt(values.reduce((s, v) => s + (v - m) ** 2, 0) / values.length);
+}
+
+interface Cluster {
+    days: number;
+    values: number[];
+    occurrences: Occurrence[];
+}
+
+/** The time window (± windowMinutes) that covers the most different days; ties: the tighter one */
+function bestCluster(
+    occurrences: Occurrence[],
+    valueOf: (o: Occurrence) => number | undefined,
+    window: number,
+): Cluster | undefined {
+    const items = occurrences
+        .map(o => ({ o, v: valueOf(o) }))
+        .filter((x): x is { o: Occurrence; v: number } => x.v !== undefined)
+        .sort((a, b) => a.v - b.v);
+    let best: Cluster | undefined;
+    for (const center of items) {
+        const inside = items.filter(x => Math.abs(x.v - center.v) <= window);
+        const days = new Set(inside.map(x => x.o.date)).size;
+        const values = inside.map(x => x.v);
+        if (!best || days > best.days || (days === best.days && spread(values) < spread(best.values))) {
+            best = { days, values, occurrences: inside.map(x => x.o) };
+        }
+    }
+    return best;
+}
+
+const TEXTS = {
+    de: {
+        verb: { on: 'einschalten', off: 'ausschalten', open: 'öffnen', close: 'schließen' },
+        past: { on: 'eingeschaltet', off: 'ausgeschaltet', open: 'geöffnet', close: 'geschlossen' },
+        days: { workdays: 'werktags', weekend: 'am Wochenende', daily: 'täglich' },
+        ofDays: { workdays: 'Werktagen', weekend: 'Wochenendtagen', daily: 'Tagen' },
+        at: (time: string) => `um ${time}`,
+        sun: (minutes: number, ref: 'sunrise' | 'sunset') => {
+            const event = ref === 'sunrise' ? 'Sonnenaufgang' : 'Sonnenuntergang';
+            if (Math.abs(minutes) < 5) {
+                return `bei ${event}`;
+            }
+            return `${Math.abs(minutes)} Min. ${minutes < 0 ? 'vor' : 'nach'} ${event}`;
+        },
+        title: (name: string, days: string, when: string, verb: string) => `${name} ${days} ${when} ${verb}`,
+        reason: (
+            name: string,
+            days: number,
+            of: number,
+            ofDays: string,
+            from: string,
+            to: string,
+            past: string,
+            savings: number,
+        ) =>
+            `${name} wurde an ${days} von ${of} ${ofDays} zwischen ${from} und ${to} von Hand ${past}. Spart etwa ${savings} Handgriffe pro Woche.`,
+    },
+    en: {
+        verb: { on: 'switch on', off: 'switch off', open: 'open', close: 'close' },
+        past: { on: 'switched on', off: 'switched off', open: 'opened', close: 'closed' },
+        days: { workdays: 'on working days', weekend: 'at weekends', daily: 'every day' },
+        ofDays: { workdays: 'working days', weekend: 'weekend days', daily: 'days' },
+        at: (time: string) => `at ${time}`,
+        sun: (minutes: number, ref: 'sunrise' | 'sunset') => {
+            const event = ref;
+            if (Math.abs(minutes) < 5) {
+                return `at ${event}`;
+            }
+            return `${Math.abs(minutes)} min ${minutes < 0 ? 'before' : 'after'} ${event}`;
+        },
+        title: (name: string, days: string, when: string, verb: string) =>
+            `${verb[0].toUpperCase()}${verb.slice(1)} ${name} ${days} ${when}`,
+        reason: (
+            name: string,
+            days: number,
+            of: number,
+            ofDays: string,
+            from: string,
+            to: string,
+            past: string,
+            savings: number,
+        ) =>
+            `${name} was ${past} by hand on ${days} of ${of} ${ofDays} between ${from} and ${to}. Saves about ${savings} actions per week.`,
+    },
+};
+
+function texts(lang: string): typeof TEXTS.en {
+    return lang === 'de' ? TEXTS.de : TEXTS.en;
+}
+
+function suggestionId(device: string, dir: Direction, days: DayType, reference: Reference, minutes: number): string {
+    // Rounded to half an hour, so that the id stays the same while the time shifts a little
+    const slot = Math.round(minutes / 30);
+    return createHash('sha256').update(`${device}|${dir}|${days}|${reference}|${slot}`).digest('hex').slice(0, 12);
+}
+
+interface Pattern {
+    days: DayType;
+    occurrences: Occurrence[];
+    support: { days: number; of: number };
+    reference: Reference;
+    /** Clock seconds or sun offset seconds (median) */
+    center: number;
+    from: number;
+    to: number;
+}
+
+/**
+ * Time patterns of manual actions.
+ *
+ * @param actions all actions after the cleanup (manual ones are used, automated ones prevent suggesting what runs already)
+ * @param lookup observed state by ID (name, room, device, category)
+ * @param observedDates complete days with recorded data (YYYY-MM-DD)
+ * @param options thresholds, language and location
+ */
+export function findTimePatterns(
+    actions: Action[],
+    lookup: (id: string) => ObservedState | undefined,
+    observedDates: string[],
+    options: SuggestionOptions,
+): Suggestion[] {
+    const t = texts(options.lang);
+    const window = options.windowMinutes * 60;
+    const observed = new Set(observedDates);
+    const groups = new Map<
+        string,
+        { state: ObservedState; dir: Direction; occurrences: Occurrence[]; automated: Occurrence[] }
+    >();
+    for (const action of actions) {
+        const first = action.events[0];
+        const state = lookup(first.id);
+        const date = localDate(action.start);
+        if (!state || state.kind !== 'action' || !observed.has(date)) {
+            continue;
+        }
+        const dir = direction(state.category, first.v);
+        if (!dir) {
+            continue;
+        }
+        const key = `${state.device}|${dir}`;
+        const group = groups.get(key) ?? { state, dir, occurrences: [], automated: [] };
+        const occurrence = { date, second: secondOfDay(action.start), action, value: first.v };
+        if (action.verdict === 'manual') {
+            group.occurrences.push(occurrence);
+        } else if (action.verdict === 'automated') {
+            group.automated.push(occurrence);
+        }
+        groups.set(key, group);
+    }
+
+    const sunCache = new Map<string, { sunrise?: number; sunset?: number }>();
+    const sunSecond = (date: string, ref: 'sunrise' | 'sunset'): number | undefined => {
+        if (!options.location) {
+            return undefined;
+        }
+        let times = sunCache.get(date);
+        if (!times) {
+            const [y, m, d] = date.split('-').map(Number);
+            const sun = sunTimes(
+                new Date(y, m - 1, d, 12).getTime(),
+                options.location.latitude,
+                options.location.longitude,
+            );
+            times = {
+                sunrise: sun.sunrise !== undefined ? secondOfDay(sun.sunrise) : undefined,
+                sunset: sun.sunset !== undefined ? secondOfDay(sun.sunset) : undefined,
+            };
+            sunCache.set(date, times);
+        }
+        return times[ref];
+    };
+
+    const suggestions: Suggestion[] = [];
+    for (const { state, dir, occurrences, automated } of groups.values()) {
+        const patterns: Pattern[] = [];
+        const separate: Pattern[] = [];
+        for (const days of ['workdays', 'weekend'] as const) {
+            const dates = observedDates.filter(d => (days === 'weekend') === isWeekend(d));
+            const own = occurrences.filter(o => (days === 'weekend') === isWeekend(o.date));
+            if (!dates.length || !own.length) {
+                continue;
+            }
+            const pattern = findPattern(own, dates, days, window, sunSecond, options);
+            if (pattern) {
+                separate.push(pattern);
+            }
+        }
+        // Every day at about the same time: one daily suggestion – unless working days and weekends differ clearly
+        const daily = findPattern(occurrences, observedDates, 'daily', window, sunSecond, options);
+        const differ =
+            separate.length === 2 &&
+            (separate[0].reference !== separate[1].reference ||
+                Math.abs(separate[0].center - separate[1].center) > window);
+        patterns.push(...(daily && !differ ? [daily] : separate));
+        for (const pattern of patterns) {
+            // Already automated: automations do the same thing in this window more often than the person
+            const auto = automated.filter(o => {
+                const v =
+                    pattern.reference === 'clock' ? o.second : o.second - (sunSecond(o.date, pattern.reference) ?? 0);
+                return v >= pattern.from - window && v <= pattern.to + window;
+            });
+            if (new Set(auto.map(o => o.date)).size >= pattern.support.days) {
+                continue;
+            }
+            suggestions.push(toSuggestion(state, dir, pattern, t));
+        }
+    }
+    return withoutShortUse(suggestions, window).sort(
+        (a, b) => b.savingsPerWeek - a.savingsPerWeek || b.support.days - a.support.days,
+    );
+}
+
+const OPPOSITE: Record<Direction, Direction> = { on: 'off', off: 'on', open: 'close', close: 'open' };
+
+/**
+ * On and off of the same device in the same time window: switched on and off again within minutes (walking through a
+ * room) – no case for a time automation, both are dropped.
+ */
+function withoutShortUse(suggestions: Suggestion[], window: number): Suggestion[] {
+    const minutes = (s: Suggestion): number => {
+        const [h, m] = s.time.split(':').map(Number);
+        return s.reference === 'clock' ? h * 60 + m : (s.offsetMinutes ?? 0);
+    };
+    return suggestions.filter(
+        s =>
+            !suggestions.some(
+                o =>
+                    o.device === s.device &&
+                    o.direction === OPPOSITE[s.direction] &&
+                    o.reference === s.reference &&
+                    (o.days === s.days || o.days === 'daily' || s.days === 'daily') &&
+                    Math.abs(minutes(o) - minutes(s)) * 60 <= window,
+            ),
+    );
+}
+
+function findPattern(
+    occurrences: Occurrence[],
+    observedDates: string[],
+    days: DayType,
+    window: number,
+    sunSecond: (date: string, ref: 'sunrise' | 'sunset') => number | undefined,
+    options: SuggestionOptions,
+): Pattern | undefined {
+    const candidates: { reference: Reference; cluster: Cluster }[] = [];
+    const clockCluster = bestCluster(occurrences, o => o.second, window);
+    if (clockCluster) {
+        candidates.push({ reference: 'clock', cluster: clockCluster });
+    }
+    for (const ref of ['sunrise', 'sunset'] as const) {
+        const cluster = bestCluster(
+            occurrences,
+            o => {
+                const sun = sunSecond(o.date, ref);
+                return sun === undefined ? undefined : o.second - sun;
+            },
+            window,
+        );
+        if (!cluster) {
+            continue;
+        }
+        // The sun can only explain an action close to it, and only once it has moved noticeably in the observed days
+        const sunTimesOfDays = cluster.occurrences.map(o => sunSecond(o.date, ref) ?? 0);
+        const moved = Math.max(...sunTimesOfDays) - Math.min(...sunTimesOfDays);
+        if (Math.abs(median(cluster.values)) <= SUN_MAX_OFFSET && moved >= SUN_MIN_SHIFT) {
+            candidates.push({ reference: ref, cluster });
+        }
+    }
+    // The sun only wins when it explains clearly better (more days, or a much tighter window)
+    let chosen = candidates[0];
+    for (const c of candidates.slice(1)) {
+        if (
+            c.cluster.days > chosen.cluster.days ||
+            (c.cluster.days === chosen.cluster.days && spread(c.cluster.values) < 0.7 * spread(chosen.cluster.values))
+        ) {
+            chosen = c;
+        }
+    }
+    if (!chosen) {
+        return undefined;
+    }
+    const observedDays = observedDates.length;
+    const share = chosen.cluster.days / observedDays;
+    if (chosen.cluster.days < options.minDays || share < options.minShare) {
+        return undefined;
+    }
+    return {
+        days,
+        occurrences: chosen.cluster.occurrences,
+        support: { days: chosen.cluster.days, of: observedDays },
+        reference: chosen.reference,
+        center: median(chosen.cluster.values),
+        from: Math.min(...chosen.cluster.values),
+        to: Math.max(...chosen.cluster.values),
+    };
+}
+
+function toSuggestion(state: ObservedState, dir: Direction, pattern: Pattern, t: typeof TEXTS.en): Suggestion {
+    const perWeek = pattern.days === 'workdays' ? 5 : pattern.days === 'weekend' ? 2 : 7;
+    const share = pattern.support.days / pattern.support.of;
+    const savingsPerWeek = Math.round(share * perWeek * 10) / 10;
+    const offsetMinutes = pattern.reference === 'clock' ? undefined : Math.round(pattern.center / 60);
+    const when =
+        pattern.reference === 'clock' ? t.at(clock(pattern.center)) : t.sun(offsetMinutes ?? 0, pattern.reference);
+    const range = (v: number): string =>
+        pattern.reference === 'clock' ? clock(v) : t.sun(Math.round(v / 60), pattern.reference);
+    const name = state.room && !state.name.includes(state.room) ? `${state.name} (${state.room})` : state.name;
+    const values = pattern.occurrences.map(o => o.value).filter((v): v is number => typeof v === 'number');
+    return {
+        id: suggestionId(state.device, dir, pattern.days, pattern.reference, Math.round(pattern.center / 60)),
+        kind: 'time',
+        device: state.device,
+        stateId: state.id,
+        name,
+        room: state.room,
+        category: state.category,
+        direction: dir,
+        value: values.length ? Math.round(median(values)) : dir === 'on' || dir === 'open',
+        days: pattern.days,
+        time: pattern.reference === 'clock' ? clock(pattern.center) : clock(0),
+        reference: pattern.reference,
+        offsetMinutes,
+        support: pattern.support,
+        savingsPerWeek,
+        title: t.title(name, t.days[pattern.days], when, t.verb[dir]),
+        reason: t.reason(
+            name,
+            pattern.support.days,
+            pattern.support.of,
+            t.ofDays[pattern.days],
+            range(pattern.from),
+            range(pattern.to),
+            t.past[dir],
+            savingsPerWeek,
+        ),
+    };
+}
+
+/** Suggestions to show: no accepted ones, no snoozed ones, rejected ones only with clearly more evidence */
+export function select(candidates: Suggestion[], feedback: FeedbackStore, now: number, max = 5): Suggestion[] {
+    return candidates
+        .filter(s => {
+            const entry = feedback[s.id];
+            if (!entry) {
+                return true;
+            }
+            if (entry.status === 'accepted') {
+                return false;
+            }
+            if (entry.status === 'snoozed') {
+                return (entry.until ?? 0) <= now;
+            }
+            const share = s.support.days / s.support.of;
+            return (
+                entry.rejections < 2 &&
+                now - entry.at >= RETURN_AFTER_MS &&
+                s.support.days >= RETURN_FACTOR_DAYS * entry.days &&
+                share >= entry.share + RETURN_PLUS_SHARE
+            );
+        })
+        .slice(0, max);
+}
+
+export function applyFeedback(
+    feedback: FeedbackStore,
+    suggestion: Suggestion,
+    action: FeedbackAction,
+    now: number,
+): FeedbackStore {
+    const previous = feedback[suggestion.id];
+    const base = {
+        at: now,
+        days: suggestion.support.days,
+        share: suggestion.support.days / suggestion.support.of,
+        rejections: previous?.rejections ?? 0,
+        title: suggestion.title,
+    };
+    const entry: FeedbackEntry =
+        action === 'accept'
+            ? { ...base, status: 'accepted' }
+            : action === 'snooze'
+              ? { ...base, status: 'snoozed', until: now + SNOOZE_MS }
+              : { ...base, status: 'rejected', rejections: base.rejections + 1 };
+    return { ...feedback, [suggestion.id]: entry };
+}

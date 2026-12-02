@@ -8,9 +8,8 @@
 
 Cortex uses no cloud AI. All decisions are derived locally from what happens in your smart home, so your data stays at home and every recommendation can be explained ("on 14 of 17 working days …"). Cortex never switches anything itself – you decide which automation to create.
 
-> **Status: 0.0.x – recorder.** This version only records and classifies. It does not make suggestions yet.
-> Its purpose is to prove the foundation of Cortex on real installations: telling apart whether a person or an
-> automation switched something. Suggestions follow in 0.1.
+> **Status: 0.0.x – in development.** Cortex records and classifies, analyses every night and makes first suggestions
+> (time of day). Patterns between devices and conditions (weather, room climate) follow.
 
 ## What the recorder does
 
@@ -52,6 +51,17 @@ Many automations cannot be recognised at the moment they happen – a Hue bridge
 Brightness changes of a lamp that is off are no actions. A blind travelling after a press reports its final position up to a minute later – still the same action. A blind reporting its target position after a command, the status channel of an actuator and a routine switching devices of several systems all belong to the action that caused them.
 
 Results under `cortex.0.analysis`: manual actions per day, share of manual actions, actions per day with reasons, what Cortex has learned (afterrun delays, controllers, schedules) and the most recent manual actions in plain text (`recentManualText`). The statistics under `cortex.0.stats` are raw values of the current day before this cleanup.
+
+## Suggestions
+
+After each analysis Cortex looks for manual actions that recur at about the same time of day and suggests them as automations – at most 5 at a time, sorted by the actions they would save per week. Example: *"Switch off Ceiling light (Bedroom) every day at 21:45 – switched off by hand on 6 of 7 days between 21:40 and 21:51. Saves about 6 actions per week."*
+
+- Only manual actions after the analysis count, so existing automations are never suggested again.
+- The days are the measure (at least 4 days and 60 % of the observed days of this kind: working days, weekends or every day).
+- The time refers to the clock or to sunrise/sunset, whichever explains the actions better (the sun only once it has moved noticeably during the observed days).
+- A lamp switched on and off again within the same time window (walking through a room) is no suggestion.
+
+The suggestions are shown in the instance settings (tab "Suggestions") with buttons, and as states under `cortex.0.suggestions` (slots `1` … `5`, `json`, `status`). **Accept**: you create the automation yourself, the suggestion disappears. **Reject**: it only returns after 90 days with at least twice as many days and a clearly higher share, never after a second rejection. **Later**: hidden for 7 days. The feedback is stored in the instance data directory. Scripts and other user interfaces can send it to `cortex.0.suggestions.feedback` as `{"id": "…", "action": "accept|reject|snooze"}`.
 
 ## Helping to check the detection
 

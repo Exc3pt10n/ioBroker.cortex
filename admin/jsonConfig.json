@@ -1,324 +1,717 @@
 {
     "i18n": true,
-    "type": "panel",
+    "type": "tabs",
     "items": {
-        "_origin": {
-            "type": "header",
-            "text": "Origin of changes",
-            "size": 3
-        },
-        "uiAdapters": {
-            "type": "text",
-            "label": "User interfaces and voice assistants",
-            "help": "Commands from these adapters count as manual actions (comma-separated)",
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "scriptAdapters": {
-            "type": "text",
-            "label": "Logic adapters",
-            "help": "Commands from these adapters count as automated (comma-separated)",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "confirmWindow": {
-            "type": "number",
-            "label": "Confirmation window (seconds)",
-            "help": "A device report within this time after a command confirms it instead of counting as a new action",
-            "min": 1,
-            "max": 120,
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "burstWindow": {
-            "type": "number",
-            "label": "Group window (seconds)",
-            "help": "Changes of one adapter within this time count as one action (scenes, groups)",
-            "min": 0,
-            "max": 30,
-            "step": 0.5,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "externalWindow": {
-            "type": "number",
-            "label": "Reaction window for automations outside ioBroker (seconds)",
-            "help": "A device that changes this soon after a sensor of the same adapter instance was switched by its bridge or central unit (e.g. Hue motion sensor, CCU program), not by a person",
-            "min": 0,
-            "max": 30,
-            "step": 0.5,
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "_states": {
-            "type": "header",
-            "text": "Observed states",
-            "size": 3,
-            "newLine": true
-        },
-        "ignoreAdapters": {
-            "type": "text",
-            "label": "Ignored adapters",
-            "help": "States of these adapters are never observed (comma-separated)",
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "include": {
-            "type": "text",
-            "label": "Additional states",
-            "help": "Observe these IDs even without a matching role (prefix, * as wildcard, comma-separated)",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "exclude": {
-            "type": "text",
-            "label": "Excluded states",
-            "help": "Never observe these IDs (prefix, * as wildcard, comma-separated)",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "_context": {
-            "type": "header",
-            "text": "Context values",
-            "size": 3,
-            "newLine": true
-        },
-        "_contextHelp": {
-            "type": "staticText",
-            "text": "Recorded every 15 minutes, so that Cortex can later recognise actions that depend on the weather or the room climate (e.g. blinds down on hot days). Season, sun position and weekday are calculated from the time and location and need no sensor.",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "contextRooms": {
-            "type": "checkbox",
-            "label": "Record room temperature and humidity automatically",
-            "help": "All temperature and humidity sensors that are assigned to a room",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "contextValues": {
-            "type": "table",
-            "label": "Outdoor values",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8,
-            "items": [
-                {
-                    "type": "objectId",
-                    "attr": "id",
-                    "title": "State",
-                    "width": "65%"
+        "_suggestions": {
+            "type": "panel",
+            "label": "Suggestions",
+            "items": {
+                "_suggestionsStatus": {
+                    "type": "state",
+                    "oid": "suggestions.status",
+                    "control": "text",
+                    "label": "Status",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                {
-                    "type": "select",
-                    "attr": "kind",
-                    "title": "Kind",
-                    "width": "35%",
-                    "default": "temperature",
-                    "options": [
+                "_suggestionsHelp": {
+                    "type": "staticText",
+                    "text": "Cortex suggests automations for actions you repeat by hand. Accepted suggestions disappear; rejected ones only return with clearly more evidence; \"Later\" hides a suggestion for 7 days.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s1Header": {
+                    "type": "header",
+                    "text": "Suggestion 1",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_s1Title": {
+                    "type": "state",
+                    "oid": "suggestions.1.title",
+                    "control": "text",
+                    "label": "Suggestion",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s1Reason": {
+                    "type": "state",
+                    "oid": "suggestions.1.reason",
+                    "control": "text",
+                    "label": "Reason",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s1accept": {
+                    "type": "state",
+                    "oid": "suggestions.1.accept",
+                    "control": "button",
+                    "falseText": "Accept",
+                    "buttonValue": true,
+                    "variant": "contained",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s1reject": {
+                    "type": "state",
+                    "oid": "suggestions.1.reject",
+                    "control": "button",
+                    "falseText": "Reject",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s1snooze": {
+                    "type": "state",
+                    "oid": "suggestions.1.snooze",
+                    "control": "button",
+                    "falseText": "Later",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s2Header": {
+                    "type": "header",
+                    "text": "Suggestion 2",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_s2Title": {
+                    "type": "state",
+                    "oid": "suggestions.2.title",
+                    "control": "text",
+                    "label": "Suggestion",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s2Reason": {
+                    "type": "state",
+                    "oid": "suggestions.2.reason",
+                    "control": "text",
+                    "label": "Reason",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s2accept": {
+                    "type": "state",
+                    "oid": "suggestions.2.accept",
+                    "control": "button",
+                    "falseText": "Accept",
+                    "buttonValue": true,
+                    "variant": "contained",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s2reject": {
+                    "type": "state",
+                    "oid": "suggestions.2.reject",
+                    "control": "button",
+                    "falseText": "Reject",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s2snooze": {
+                    "type": "state",
+                    "oid": "suggestions.2.snooze",
+                    "control": "button",
+                    "falseText": "Later",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s3Header": {
+                    "type": "header",
+                    "text": "Suggestion 3",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_s3Title": {
+                    "type": "state",
+                    "oid": "suggestions.3.title",
+                    "control": "text",
+                    "label": "Suggestion",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s3Reason": {
+                    "type": "state",
+                    "oid": "suggestions.3.reason",
+                    "control": "text",
+                    "label": "Reason",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s3accept": {
+                    "type": "state",
+                    "oid": "suggestions.3.accept",
+                    "control": "button",
+                    "falseText": "Accept",
+                    "buttonValue": true,
+                    "variant": "contained",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s3reject": {
+                    "type": "state",
+                    "oid": "suggestions.3.reject",
+                    "control": "button",
+                    "falseText": "Reject",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s3snooze": {
+                    "type": "state",
+                    "oid": "suggestions.3.snooze",
+                    "control": "button",
+                    "falseText": "Later",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s4Header": {
+                    "type": "header",
+                    "text": "Suggestion 4",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_s4Title": {
+                    "type": "state",
+                    "oid": "suggestions.4.title",
+                    "control": "text",
+                    "label": "Suggestion",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s4Reason": {
+                    "type": "state",
+                    "oid": "suggestions.4.reason",
+                    "control": "text",
+                    "label": "Reason",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s4accept": {
+                    "type": "state",
+                    "oid": "suggestions.4.accept",
+                    "control": "button",
+                    "falseText": "Accept",
+                    "buttonValue": true,
+                    "variant": "contained",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s4reject": {
+                    "type": "state",
+                    "oid": "suggestions.4.reject",
+                    "control": "button",
+                    "falseText": "Reject",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s4snooze": {
+                    "type": "state",
+                    "oid": "suggestions.4.snooze",
+                    "control": "button",
+                    "falseText": "Later",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s5Header": {
+                    "type": "header",
+                    "text": "Suggestion 5",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_s5Title": {
+                    "type": "state",
+                    "oid": "suggestions.5.title",
+                    "control": "text",
+                    "label": "Suggestion",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s5Reason": {
+                    "type": "state",
+                    "oid": "suggestions.5.reason",
+                    "control": "text",
+                    "label": "Reason",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_s5accept": {
+                    "type": "state",
+                    "oid": "suggestions.5.accept",
+                    "control": "button",
+                    "falseText": "Accept",
+                    "buttonValue": true,
+                    "variant": "contained",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s5reject": {
+                    "type": "state",
+                    "oid": "suggestions.5.reject",
+                    "control": "button",
+                    "falseText": "Reject",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                },
+                "_s5snooze": {
+                    "type": "state",
+                    "oid": "suggestions.5.snooze",
+                    "control": "button",
+                    "falseText": "Later",
+                    "buttonValue": true,
+                    "variant": "outlined",
+                    "newLine": false,
+                    "xs": 12,
+                    "sm": 4,
+                    "md": 3,
+                    "lg": 2,
+                    "xl": 2
+                }
+            }
+        },
+        "_settings": {
+            "type": "panel",
+            "label": "Settings",
+            "items": {
+                "_origin": {
+                    "type": "header",
+                    "text": "Origin of changes",
+                    "size": 3
+                },
+                "uiAdapters": {
+                    "type": "text",
+                    "label": "User interfaces and voice assistants",
+                    "help": "Commands from these adapters count as manual actions (comma-separated)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "scriptAdapters": {
+                    "type": "text",
+                    "label": "Logic adapters",
+                    "help": "Commands from these adapters count as automated (comma-separated)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "confirmWindow": {
+                    "type": "number",
+                    "label": "Confirmation window (seconds)",
+                    "help": "A device report within this time after a command confirms it instead of counting as a new action",
+                    "min": 1,
+                    "max": 120,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "burstWindow": {
+                    "type": "number",
+                    "label": "Group window (seconds)",
+                    "help": "Changes of one adapter within this time count as one action (scenes, groups)",
+                    "min": 0,
+                    "max": 30,
+                    "step": 0.5,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "externalWindow": {
+                    "type": "number",
+                    "label": "Reaction window for automations outside ioBroker (seconds)",
+                    "help": "A device that changes this soon after a sensor of the same adapter instance was switched by its bridge or central unit (e.g. Hue motion sensor, CCU program), not by a person",
+                    "min": 0,
+                    "max": 30,
+                    "step": 0.5,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_states": {
+                    "type": "header",
+                    "text": "Observed states",
+                    "size": 3,
+                    "newLine": true
+                },
+                "ignoreAdapters": {
+                    "type": "text",
+                    "label": "Ignored adapters",
+                    "help": "States of these adapters are never observed (comma-separated)",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "include": {
+                    "type": "text",
+                    "label": "Additional states",
+                    "help": "Observe these IDs even without a matching role (prefix, * as wildcard, comma-separated)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "exclude": {
+                    "type": "text",
+                    "label": "Excluded states",
+                    "help": "Never observe these IDs (prefix, * as wildcard, comma-separated)",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "_context": {
+                    "type": "header",
+                    "text": "Context values",
+                    "size": 3,
+                    "newLine": true
+                },
+                "_contextHelp": {
+                    "type": "staticText",
+                    "text": "Recorded every 15 minutes, so that Cortex can later recognise actions that depend on the weather or the room climate (e.g. blinds down on hot days). Season, sun position and weekday are calculated from the time and location and need no sensor.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "contextRooms": {
+                    "type": "checkbox",
+                    "label": "Record room temperature and humidity automatically",
+                    "help": "All temperature and humidity sensors that are assigned to a room",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "contextValues": {
+                    "type": "table",
+                    "label": "Outdoor values",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8,
+                    "items": [
                         {
-                            "label": "Temperature",
-                            "value": "temperature"
+                            "type": "objectId",
+                            "attr": "id",
+                            "title": "State",
+                            "width": "65%"
                         },
                         {
-                            "label": "Brightness",
-                            "value": "brightness"
-                        },
-                        {
-                            "label": "Humidity",
-                            "value": "humidity"
-                        },
-                        {
-                            "label": "Wind",
-                            "value": "wind"
-                        },
-                        {
-                            "label": "Rain",
-                            "value": "rain"
-                        },
-                        {
-                            "label": "Other",
-                            "value": "other"
+                            "type": "select",
+                            "attr": "kind",
+                            "title": "Kind",
+                            "width": "35%",
+                            "default": "temperature",
+                            "options": [
+                                {
+                                    "label": "Temperature",
+                                    "value": "temperature"
+                                },
+                                {
+                                    "label": "Brightness",
+                                    "value": "brightness"
+                                },
+                                {
+                                    "label": "Humidity",
+                                    "value": "humidity"
+                                },
+                                {
+                                    "label": "Wind",
+                                    "value": "wind"
+                                },
+                                {
+                                    "label": "Rain",
+                                    "value": "rain"
+                                },
+                                {
+                                    "label": "Other",
+                                    "value": "other"
+                                }
+                            ]
                         }
                     ]
-                }
-            ]
-        },
-        "_modesHelp": {
-            "type": "staticText",
-            "text": "Presence and modes explain behaviour better than any time of day (nobody at home, holiday, guests). They are recorded on every change, stay on this system and are never part of the anonymous export.",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "modeValues": {
-            "type": "table",
-            "label": "Presence and modes",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8,
-            "items": [
-                {
-                    "type": "objectId",
-                    "attr": "id",
-                    "title": "State",
-                    "width": "65%"
                 },
-                {
-                    "type": "select",
-                    "attr": "kind",
-                    "title": "Kind",
-                    "width": "35%",
-                    "default": "presence",
-                    "options": [
+                "_modesHelp": {
+                    "type": "staticText",
+                    "text": "Presence and modes explain behaviour better than any time of day (nobody at home, holiday, guests). They are recorded on every change, stay on this system and are never part of the anonymous export.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "modeValues": {
+                    "type": "table",
+                    "label": "Presence and modes",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8,
+                    "items": [
                         {
-                            "label": "Presence",
-                            "value": "presence"
+                            "type": "objectId",
+                            "attr": "id",
+                            "title": "State",
+                            "width": "65%"
                         },
                         {
-                            "label": "Holiday",
-                            "value": "holiday"
-                        },
-                        {
-                            "label": "Guests",
-                            "value": "guests"
-                        },
-                        {
-                            "label": "Alarm system",
-                            "value": "alarm"
-                        },
-                        {
-                            "label": "Other",
-                            "value": "other"
+                            "type": "select",
+                            "attr": "kind",
+                            "title": "Kind",
+                            "width": "35%",
+                            "default": "presence",
+                            "options": [
+                                {
+                                    "label": "Presence",
+                                    "value": "presence"
+                                },
+                                {
+                                    "label": "Holiday",
+                                    "value": "holiday"
+                                },
+                                {
+                                    "label": "Guests",
+                                    "value": "guests"
+                                },
+                                {
+                                    "label": "Alarm system",
+                                    "value": "alarm"
+                                },
+                                {
+                                    "label": "Other",
+                                    "value": "other"
+                                }
+                            ]
                         }
                     ]
+                },
+                "_analysis": {
+                    "type": "header",
+                    "text": "Analysis",
+                    "size": 3,
+                    "newLine": true
+                },
+                "_analysisHelp": {
+                    "type": "staticText",
+                    "text": "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
+                },
+                "analysisDays": {
+                    "type": "number",
+                    "label": "Analysed days",
+                    "help": "More days improve the recognition of schedules; fewer days need less memory",
+                    "min": 7,
+                    "max": 60,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_analyse": {
+                    "type": "sendTo",
+                    "command": "analyse",
+                    "label": "Analyse now",
+                    "showProcess": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_log": {
+                    "type": "header",
+                    "text": "Event log",
+                    "size": 3,
+                    "newLine": true
+                },
+                "retentionDays": {
+                    "type": "number",
+                    "label": "Keep events (days)",
+                    "min": 7,
+                    "max": 365,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_export": {
+                    "type": "sendTo",
+                    "command": "export",
+                    "label": "Create anonymous export",
+                    "showProcess": true,
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 4,
+                    "xl": 4
+                },
+                "_exportHelp": {
+                    "type": "staticText",
+                    "text": "Saves all recorded events without names, rooms or IDs in the file storage (Admin → Files → cortex.0/export) – to check the detection",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 8,
+                    "xl": 8
                 }
-            ]
-        },
-        "_analysis": {
-            "type": "header",
-            "text": "Analysis",
-            "size": 3,
-            "newLine": true
-        },
-        "_analysisHelp": {
-            "type": "staticText",
-            "text": "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
-        },
-        "analysisDays": {
-            "type": "number",
-            "label": "Analysed days",
-            "help": "More days improve the recognition of schedules; fewer days need less memory",
-            "min": 7,
-            "max": 60,
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "_analyse": {
-            "type": "sendTo",
-            "command": "analyse",
-            "label": "Analyse now",
-            "showProcess": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "_log": {
-            "type": "header",
-            "text": "Event log",
-            "size": 3,
-            "newLine": true
-        },
-        "retentionDays": {
-            "type": "number",
-            "label": "Keep events (days)",
-            "min": 7,
-            "max": 365,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "_export": {
-            "type": "sendTo",
-            "command": "export",
-            "label": "Create anonymous export",
-            "showProcess": true,
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 6,
-            "lg": 4,
-            "xl": 4
-        },
-        "_exportHelp": {
-            "type": "staticText",
-            "text": "Saves all recorded events without names, rooms or IDs in the file storage (Admin → Files → cortex.0/export) – to check the detection",
-            "newLine": true,
-            "xs": 12,
-            "sm": 12,
-            "md": 12,
-            "lg": 8,
-            "xl": 8
+            }
         }
     }
 }

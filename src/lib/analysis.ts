@@ -43,6 +43,10 @@ export interface AnalysisResult {
         schedules: { name: string; value: string; time: string; days: number }[];
     };
     recentManual: ManualAction[];
+    /** All actions after the cleanup (input for the suggestions, not written to a state) */
+    actions: Action[];
+    /** Complete days (YYYY-MM-DD): neither the first day of the recording nor today */
+    completeDates: string[];
 }
 
 const MAX_RECENT = 30;
@@ -131,6 +135,8 @@ export function analyse(
             })),
         },
         recentManual,
+        actions: result.actions,
+        completeDates: complete.map(d => d.date),
     };
 }
 

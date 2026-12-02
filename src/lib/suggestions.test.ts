@@ -1,0 +1,175 @@
+import { strict as assert } from 'node:assert';
+import type { Action } from './cleanup';
+import type { ObservedState } from './relevance';
+import { sunTimes } from './sun';
+import {
+    DEFAULT_SUGGESTION_OPTIONS,
+    applyFeedback,
+    findTimePatterns,
+    select,
+    type Suggestion,
+    type SuggestionOptions,
+} from './suggestions';
+
+const DAY = 24 * 60 * 60 * 1000;
+// Monday, 2 November 2026
+const MONDAY = new Date(2026, 10, 2).getTime();
+const at = (day: number, h: number, m: number): number => MONDAY + day * DAY + (h * 60 + m) * 60_000;
+const date = (day: number): string => {
+    const d = new Date(MONDAY + day * DAY);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const days = (n: number): string[] => Array.from({ length: n }, (_, i) => date(i));
+
+const lamp: ObservedState = {
+    id: 'hue.0.bedroom.on',
+    kind: 'action',
+    category: 'light',
+    role: 'switch.light',
+    instance: 'hue.0',
+    name: 'Ceiling light',
+    room: 'Bedroom',
+    device: 'hue.0.bedroom',
+};
+const blind: ObservedState = {
+    ...lamp,
+    id: 'hm.0.blind.LEVEL',
+    category: 'blind',
+    role: 'level.blind',
+    name: 'Blind',
+    device: 'hm.0.blind',
+};
+const lookup = (id: string): ObservedState | undefined => [lamp, blind].find(s => s.id === id);
+
+function action(
+    t: number,
+    state: ObservedState,
+    v: ioBroker.StateValue,
+    verdict: Action['verdict'] = 'manual',
+): Action {
+    return {
+        start: t,
+        end: t,
+        events: [{ t, id: state.id, v, o: 'device', s: '', b: t }],
+        ids: [state.id],
+        instances: [state.instance],
+        origin: 'device',
+        reason: verdict === 'manual' ? 'device' : 'afterrun',
+        verdict,
+    };
+}
+
+const options: SuggestionOptions = { ...DEFAULT_SUGGESTION_OPTIONS, lang: 'en' };
+
+describe('findTimePatterns', () => {
+    it('finds a working-day habit and explains it', () => {
+        const actions: Action[] = [];
+        for (let d = 0; d < 14; d++) {
+            if (d % 7 < 5 && d !== 3) {
+                // Working days except one, between 6:40 and 6:52
+                actions.push(action(at(d, 6, 40 + (d % 4) * 4), lamp, true));
+            }
+            if (d % 7 >= 5) {
+                actions.push(action(at(d, 9, 30), lamp, true));
+            }
+        }
+        const [s, weekend, ...rest] = findTimePatterns(actions, lookup, days(14), options);
+        assert.equal(rest.length, 0);
+        // At weekends later: a suggestion of its own
+        assert.equal(weekend.days, 'weekend');
+        assert.match(weekend.title, /at weekends at 09:30$/);
+        assert.equal(s.days, 'workdays');
+        assert.equal(s.reference, 'clock');
+        assert.equal(s.direction, 'on');
+        assert.deepEqual(s.support, { days: 9, of: 10 });
+        assert.equal(s.savingsPerWeek, 4.5);
+        assert.match(s.title, /^Switch on Ceiling light \(Bedroom\) on working days at 06:4\d$/);
+        assert.match(s.reason, /on 9 of 10 working days between 06:40 and 06:52/);
+    });
+
+    it('one daily suggestion when working days and weekends look alike; German texts', () => {
+        const actions = days(7).map((_, d) => action(at(d, 21, 40 + (d % 3) * 3), lamp, false));
+        const [s] = findTimePatterns(actions, lookup, days(7), { ...options, lang: 'de' });
+        assert.equal(s.days, 'daily');
+        assert.match(s.title, /^Ceiling light \(Bedroom\) täglich um 21:4\d ausschalten$/);
+        assert.match(s.reason, /an 7 von 7 Tagen/);
+    });
+
+    it('no suggestion for a person who varies by hours, for too few days, or for short use', () => {
+        const scattered = days(10).map((_, d) => action(at(d, 6 + (d % 5) * 2, 0), lamp, true));
+        assert.deepEqual(findTimePatterns(scattered, lookup, days(10), options), []);
+        const few = [0, 1, 2].map(d => action(at(d, 7, 0), lamp, true));
+        assert.deepEqual(findTimePatterns(few, lookup, days(3), options), []);
+        // On at 18:00, off at 18:10 every day: walking through a room
+        const short = days(7).flatMap((_, d) => [action(at(d, 18, 0), lamp, true), action(at(d, 18, 10), lamp, false)]);
+        assert.deepEqual(findTimePatterns(short, lookup, days(7), options), []);
+    });
+
+    it('nothing that an automation already does at that time', () => {
+        const actions = days(7).flatMap((_, d) => [
+            action(at(d, 7, 0), blind, 100),
+            // shuttercontrol opens the blind on the same days
+            action(at(d, 7, 5), blind, 100, 'automated'),
+        ]);
+        assert.deepEqual(findTimePatterns(actions, lookup, days(7), options), []);
+    });
+
+    it('refers to sunset when the action follows the sun over weeks', () => {
+        // Around the equinox the sunset moves by about 2 min a day; the lamp goes on 15 min after it
+        const location = { latitude: 52.52, longitude: 13.405 };
+        const start = new Date(2026, 8, 1).getTime();
+        const observed: string[] = [];
+        const actions: Action[] = [];
+        for (let d = 0; d < 28; d++) {
+            const t = new Date(start + d * DAY);
+            observed.push(
+                `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`,
+            );
+            const sunset = sunTimes(t.getTime(), location.latitude, location.longitude).sunset!;
+            actions.push(action(sunset + 15 * 60_000, lamp, true));
+        }
+        const [s] = findTimePatterns(actions, lookup, observed, { ...options, location });
+        assert.equal(s.reference, 'sunset');
+        assert.equal(s.offsetMinutes, 15);
+        assert.match(s.title, /15 min after sunset$/);
+    });
+
+    it('blinds: open and close, partial positions are no pattern', () => {
+        const actions = days(7).flatMap((_, d) => [action(at(d, 7, 10), blind, 100), action(at(d, 12, 0), blind, 40)]);
+        const result = findTimePatterns(actions, lookup, days(7), options);
+        assert.deepEqual(
+            result.map(s => s.direction),
+            ['open'],
+        );
+    });
+});
+
+describe('select and feedback', () => {
+    const suggestion = (id: string, daysWith: number, of = 10): Suggestion =>
+        ({ id, support: { days: daysWith, of }, title: id, savingsPerWeek: 1 }) as Suggestion;
+
+    it('accepted ones disappear, snoozed ones return after 7 days, at most 5 are shown', () => {
+        const now = MONDAY;
+        let feedback = applyFeedback({}, suggestion('a', 8), 'accept', now);
+        feedback = applyFeedback(feedback, suggestion('b', 8), 'snooze', now);
+        const all = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => suggestion(id, 8));
+        assert.deepEqual(
+            select(all, feedback, now + DAY).map(s => s.id),
+            ['c', 'd', 'e', 'f', 'g'],
+        );
+        assert.deepEqual(
+            select(all, feedback, now + 8 * DAY).map(s => s.id),
+            ['b', 'c', 'd', 'e', 'f'],
+        );
+    });
+
+    it('a rejected one only returns after 90 days with twice the days and a clearly higher share – never after the second rejection', () => {
+        const now = MONDAY;
+        const first = applyFeedback({}, suggestion('x', 4, 6), 'reject', now);
+        assert.deepEqual(select([suggestion('x', 20, 24)], first, now + 30 * DAY), []);
+        assert.deepEqual(select([suggestion('x', 5, 10)], first, now + 100 * DAY), []);
+        assert.equal(select([suggestion('x', 20, 24)], first, now + 100 * DAY).length, 1);
+        const second = applyFeedback(first, suggestion('x', 20, 24), 'reject', now + 100 * DAY);
+        assert.deepEqual(select([suggestion('x', 60, 61)], second, now + 400 * DAY), []);
+    });
+});

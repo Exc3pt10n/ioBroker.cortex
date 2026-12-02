@@ -44,5 +44,19 @@
     "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Каждую ночь Cortex отделяет ручные действия от автоматизаций (датчики движения, регуляторы, расписания, процедуры …) и показывает результат в cortex.0.analysis.",
     "Analysed days": "Анализируемые дни",
     "More days improve the recognition of schedules; fewer days need less memory": "Больше дней улучшает распознавание расписаний; меньше дней требует меньше памяти",
-    "Analyse now": "Анализировать сейчас"
+    "Analyse now": "Анализировать сейчас",
+    "Suggestions": "Предложения",
+    "Settings": "Настройки",
+    "Status": "Статус",
+    "Cortex suggests automations for actions you repeat by hand. Accepted suggestions disappear; rejected ones only return with clearly more evidence; \"Later\" hides a suggestion for 7 days.": "Cortex предлагает автоматизации для действий, которые вы регулярно повторяете вручную. Принятые предложения исчезают; отклонённые возвращаются только при значительно большем количестве подтверждений; «Позже» скрывает предложение на 7 дней.",
+    "Suggestion": "Предложение",
+    "Reason": "Обоснование",
+    "Accept": "Принять",
+    "Reject": "Отклонить",
+    "Later": "Позже",
+    "Suggestion 1": "Предложение 1",
+    "Suggestion 2": "Предложение 2",
+    "Suggestion 3": "Предложение 3",
+    "Suggestion 4": "Предложение 4",
+    "Suggestion 5": "Предложение 5"
 }

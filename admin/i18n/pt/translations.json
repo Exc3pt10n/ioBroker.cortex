@@ -44,5 +44,19 @@
     "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Todas as noites o Cortex separa as ações manuais das automações (sensores de movimento, reguladores, horários, rotinas …) e mostra o resultado em cortex.0.analysis.",
     "Analysed days": "Dias analisados",
     "More days improve the recognition of schedules; fewer days need less memory": "Mais dias melhoram o reconhecimento de horários; menos dias precisam de menos memória",
-    "Analyse now": "Analisar agora"
+    "Analyse now": "Analisar agora",
+    "Suggestions": "Sugestões",
+    "Settings": "Definições",
+    "Status": "Estado",
+    "Cortex suggests automations for actions you repeat by hand. Accepted suggestions disappear; rejected ones only return with clearly more evidence; \"Later\" hides a suggestion for 7 days.": "O Cortex sugere automações para ações que repete manualmente. As sugestões aceites desaparecem; as rejeitadas só voltam com provas claramente maiores; \"Mais tarde\" oculta uma sugestão durante 7 dias.",
+    "Suggestion": "Sugestão",
+    "Reason": "Motivo",
+    "Accept": "Aceitar",
+    "Reject": "Rejeitar",
+    "Later": "Mais tarde",
+    "Suggestion 1": "Sugestão 1",
+    "Suggestion 2": "Sugestão 2",
+    "Suggestion 3": "Sugestão 3",
+    "Suggestion 4": "Sugestão 4",
+    "Suggestion 5": "Sugestão 5"
 }

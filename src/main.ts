@@ -1,6 +1,6 @@
 import * as utils from '@iobroker/adapter-core';
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Classifier, type ClassifierOptions } from './lib/classify';
@@ -10,6 +10,19 @@ import { buildExport } from './lib/export';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
 import { analyse, describeManual, stateInfo } from './lib/analysis';
+import {
+    DEFAULT_SUGGESTION_OPTIONS,
+    applyFeedback,
+    findTimePatterns,
+    select,
+    type FeedbackAction,
+    type FeedbackStore,
+    type Suggestion,
+} from './lib/suggestions';
+
+/** Slots for suggestions in the object tree (and in the instance settings) */
+const SUGGESTION_SLOTS = 5;
+const FEEDBACK_FILE = 'feedback.json';
 
 /** Write buffered events and update the statistics states */
 const FLUSH_INTERVAL_MS = 60_000;
@@ -29,6 +42,12 @@ class Cortex extends utils.Adapter {
     private context?: ContextLog;
     private lastContextSample = 0;
     private analysing = false;
+    private location?: { latitude: number; longitude: number };
+    private feedback: FeedbackStore = {};
+    /** All suggestions of the last analysis and the ones shown in the slots */
+    private candidates: Suggestion[] = [];
+    private shown: Suggestion[] = [];
+    private completeDays = 0;
     private lastAnalysisDay = '';
     private analysisTimer?: ioBroker.Timeout;
     private contextSources: ContextSource[] = [];
@@ -63,6 +82,8 @@ class Cortex extends utils.Adapter {
             native: {},
         });
         await this.ensureInstanceObjects();
+        await this.loadFeedback();
+        await this.subscribeStatesAsync('suggestions.*');
         // Devices first: the restored statistics need their names
         await this.rescan();
         await this.restoreToday();
@@ -116,7 +137,94 @@ class Cortex extends utils.Adapter {
 
     private async systemLanguage(): Promise<string> {
         const config = await this.getForeignObjectAsync('system.config');
-        return config?.common?.language || 'en';
+        const common = config?.common;
+        const latitude = Number(common?.latitude);
+        const longitude = Number(common?.longitude);
+        if (common?.latitude !== undefined && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+            this.location = { latitude, longitude };
+        }
+        return common?.language || 'en';
+    }
+
+    private async loadFeedback(): Promise<void> {
+        try {
+            this.feedback = JSON.parse(
+                await readFile(join(utils.getAbsoluteInstanceDataDir(this), FEEDBACK_FILE), 'utf8'),
+            ) as FeedbackStore;
+        } catch {
+            this.feedback = {};
+        }
+    }
+
+    private async saveFeedback(): Promise<void> {
+        const dir = utils.getAbsoluteInstanceDataDir(this);
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, FEEDBACK_FILE), JSON.stringify(this.feedback, null, 1), 'utf8');
+    }
+
+    /** Suggestions from the actions of the last analysis; the user's feedback decides which are shown */
+    private async updateSuggestions(completeDays: number): Promise<void> {
+        this.shown = select(this.candidates, this.feedback, Date.now(), SUGGESTION_SLOTS);
+        for (let slot = 1; slot <= SUGGESTION_SLOTS; slot++) {
+            const s = this.shown[slot - 1];
+            await this.setStateAsync(`suggestions.${slot}.title`, s?.title ?? '', true);
+            await this.setStateAsync(`suggestions.${slot}.reason`, s?.reason ?? '', true);
+            await this.setStateAsync(`suggestions.${slot}.savingsPerWeek`, s?.savingsPerWeek ?? null, true);
+            await this.setStateAsync(`suggestions.${slot}.id`, s?.id ?? '', true);
+        }
+        await this.setStateAsync('suggestions.json', JSON.stringify(this.shown), true);
+        await this.setStateAsync('suggestions.count', this.shown.length, true);
+        const accepted = Object.entries(this.feedback)
+            .filter(([, f]) => f.status === 'accepted')
+            .map(([id, f]) => ({ id, title: f.title, at: f.at }));
+        await this.setStateAsync('suggestions.accepted', JSON.stringify(accepted), true);
+        await this.setStateAsync('suggestions.status', this.suggestionStatus(completeDays), true);
+    }
+
+    private suggestionStatus(completeDays: number): string {
+        const de = this.lang === 'de';
+        if (this.shown.length) {
+            return de
+                ? `${this.shown.length} Vorschl${this.shown.length === 1 ? 'ag' : 'äge'} aus ${completeDays} Tagen`
+                : `${this.shown.length} suggestion${this.shown.length === 1 ? '' : 's'} from ${completeDays} days`;
+        }
+        if (completeDays < 14) {
+            return de
+                ? `Ich lerne seit ${completeDays} Tagen. Erste Vorschläge ca. ab Tag 14.`
+                : `Learning for ${completeDays} days. First suggestions from about day 14.`;
+        }
+        return de ? 'Zurzeit kein neuer Vorschlag.' : 'No new suggestion at the moment.';
+    }
+
+    /** Button of a slot or the feedback state: accept, reject or snooze a shown suggestion */
+    private async onSuggestionCommand(id: string, state: ioBroker.State): Promise<void> {
+        const relative = id.slice(this.namespace.length + 1);
+        let suggestion: Suggestion | undefined;
+        let action: FeedbackAction | undefined;
+        const slot = /^suggestions\.(\d)\.(accept|reject|snooze)$/.exec(relative);
+        if (slot && state.val) {
+            suggestion = this.shown[Number(slot[1]) - 1];
+            action = slot[2] as FeedbackAction;
+            await this.setStateAsync(relative, false, true);
+        } else if (relative === 'suggestions.feedback' && typeof state.val === 'string') {
+            try {
+                const command = JSON.parse(state.val) as { id?: string; action?: string };
+                suggestion = this.shown.find(s => s.id === command.id);
+                if (['accept', 'reject', 'snooze'].includes(command.action ?? '')) {
+                    action = command.action as FeedbackAction;
+                }
+            } catch {
+                this.log.warn(`Feedback is no valid JSON: ${state.val}`);
+            }
+            await this.setStateAsync(relative, state.val, true);
+        }
+        if (!suggestion || !action) {
+            return;
+        }
+        this.feedback = applyFeedback(this.feedback, suggestion, action, Date.now());
+        await this.saveFeedback();
+        this.log.info(`Suggestion "${suggestion.title}": ${action}`);
+        await this.updateSuggestions(this.completeDays);
     }
 
     /** Statistics are derived from the log, so they survive a restart */
@@ -223,6 +331,10 @@ class Cortex extends utils.Adapter {
     }
 
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
+        if (state && !state.ack && id.startsWith(`${this.namespace}.suggestions.`)) {
+            void this.onSuggestionCommand(id, state);
+            return;
+        }
         const mode = this.modes.get(id);
         if (mode && state && state.val !== null && state.lc === state.ts) {
             this.context?.append({ t: state.ts, k: mode.kind, id, v: state.val });
@@ -305,9 +417,16 @@ class Cortex extends utils.Adapter {
                 result.recentManual.slice(0, 15).map(describeManual).join('\n'),
                 true,
             );
+            this.candidates = findTimePatterns(result.actions, this.lookup, result.completeDates, {
+                ...DEFAULT_SUGGESTION_OPTIONS,
+                lang: this.lang,
+                location: this.location,
+            });
+            this.completeDays = result.completeDates.length;
+            await this.updateSuggestions(this.completeDays);
             const message = `Analysed ${events.length} events of ${days.length} days in ${Date.now() - started} ms: ${
                 result.manualPerDay ?? '–'
-            } manual actions per day`;
+            } manual actions per day, ${this.shown.length} suggestion(s)`;
             this.log.info(message);
             return message;
         } catch (e) {

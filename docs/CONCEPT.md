@@ -193,6 +193,26 @@ Folgerungen:
 - `external` (3-s-Regel) bleibt nützlich, deckt aber nur das Einschalten durch Bewegung ab, nicht Nachlauf und Zeitpläne.
 - Die Bereinigung muss pro Installation lernen (Nachlaufzeiten sind individuell) und braucht dafür einige Tage Daten.
 
+## Vorschläge – erster Stand (2.12.2026)
+
+Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.ts`), Rückmeldung, Anzeige im Admin.
+
+- Grundlage: nur Handgriffe nach der Bereinigung; je Gerät und Richtung (an/aus, öffnen/schließen; Teilpositionen
+  von Rollläden zählen nicht)
+- Bewertung über **Tage**: mindestens 4 Tage und 60 % der beobachteten Tage der Art (Werktage, Wochenende,
+  täglich); Zeitfenster ±30 min; vollständige Tage ohne Aufnahmebeginn und heute
+- Täglich direkt über alle Tage prüfen; getrennt nur, wenn Werktage und Wochenende klar abweichen
+- Sonne statt Uhr nur, wenn die Aktion ≤ 2 h vom Sonnenereignis liegt **und** sich die Sonne in den Tagen um
+  ≥ 10 min verschoben hat (sonst gewinnt sie zufällig: „611 Min. vor Sonnenuntergang“ in der ersten Vorschau)
+- Kein Vorschlag, wenn Automationen dasselbe im Fenster schon tun, oder bei An und Aus desselben Geräts im selben
+  Fenster („Durchgang durch einen Raum“)
+- Rückmeldung wie geplant (Annehmen, Ablehnen mit Rückkehr-Regel, Später 7 Tage); „Bearbeiten“ folgt mit dem
+  Umsetzen per Klick (0.2), da es erst dort etwas zu bearbeiten gibt
+- Admin: Reiter „Vorschläge“ mit jsonConfig `state` (Text und Buttons) – die offene Frage, ob jsonConfig reicht, ist
+  damit beantwortet
+- Erste Vorschau beim Benutzer (4 vollständige Tage): ein Vorschlag, „Licht täglich gegen 21:48 ausschalten
+  (4 von 4 Tagen)“
+
 ## Bausteine v0.1
 
 ### 1. Relevanz-Filter

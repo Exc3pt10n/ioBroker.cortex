@@ -44,5 +44,19 @@
     "Every night Cortex separates the manual actions from automations (motion sensors, controllers, schedules, routines …) and shows the result under cortex.0.analysis.": "Cortex 每晚将手动操作与自动化（运动传感器、调节器、计划、例程……）分开，并在 cortex.0.analysis 下显示结果。",
     "Analysed days": "分析天数",
     "More days improve the recognition of schedules; fewer days need less memory": "天数越多，计划识别越好；天数越少，所需内存越少",
-    "Analyse now": "立即分析"
+    "Analyse now": "立即分析",
+    "Suggestions": "建议",
+    "Settings": "设置",
+    "Status": "状态",
+    "Cortex suggests automations for actions you repeat by hand. Accepted suggestions disappear; rejected ones only return with clearly more evidence; \"Later\" hides a suggestion for 7 days.": "Cortex 为您经常手动重复的操作建议自动化。已接受的建议会消失；已拒绝的建议只有在证据明显更多时才会再次出现；“稍后”会将建议隐藏 7 天。",
+    "Suggestion": "建议",
+    "Reason": "理由",
+    "Accept": "接受",
+    "Reject": "拒绝",
+    "Later": "稍后",
+    "Suggestion 1": "建议 1",
+    "Suggestion 2": "建议 2",
+    "Suggestion 3": "建议 3",
+    "Suggestion 4": "建议 4",
+    "Suggestion 5": "建议 5"
 }

@@ -26,7 +26,10 @@ export class JsonlLog<T extends { t: number }> {
     private readonly pattern: RegExp;
     private readonly ending: string;
 
-    /** @param suffix part of the file name before ".jsonl" ("" for events, "context" for context values) */
+    /**
+     * @param dir directory of the instance data
+     * @param suffix part of the file name before ".jsonl" ("" for events, "context" for context values)
+     */
     public constructor(
         private readonly dir: string,
         suffix = '',

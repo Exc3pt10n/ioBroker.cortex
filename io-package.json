@@ -239,6 +239,673 @@
             "native": {}
         },
         {
+            "_id": "suggestions",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestions",
+                    "de": "Vorschläge"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.status",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Status",
+                    "de": "Status"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.count",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Number of suggestions",
+                    "de": "Anzahl Vorschläge"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false,
+                "def": 0
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.json",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggestions (JSON)",
+                    "de": "Vorschläge (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.accepted",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accepted suggestions (JSON)",
+                    "de": "Angenommene Vorschläge (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.feedback",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Feedback: {\"id\": \"…\", \"action\": \"accept|reject|snooze\"}",
+                    "de": "Rückmeldung: {\"id\": \"…\", \"action\": \"accept|reject|snooze\"}"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestion 1",
+                    "de": "Vorschlag 1"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.title",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Title",
+                    "de": "Titel"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.reason",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reason",
+                    "de": "Begründung"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.savingsPerWeek",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Saved actions per week",
+                    "de": "Gesparte Handgriffe pro Woche"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.id",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID",
+                    "de": "ID"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.accept",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accept",
+                    "de": "Annehmen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.reject",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject",
+                    "de": "Ablehnen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.snooze",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Later (7 days)",
+                    "de": "Später (7 Tage)"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestion 2",
+                    "de": "Vorschlag 2"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.title",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Title",
+                    "de": "Titel"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.reason",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reason",
+                    "de": "Begründung"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.savingsPerWeek",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Saved actions per week",
+                    "de": "Gesparte Handgriffe pro Woche"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.id",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID",
+                    "de": "ID"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.accept",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accept",
+                    "de": "Annehmen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.reject",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject",
+                    "de": "Ablehnen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.snooze",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Later (7 days)",
+                    "de": "Später (7 Tage)"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestion 3",
+                    "de": "Vorschlag 3"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.title",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Title",
+                    "de": "Titel"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.reason",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reason",
+                    "de": "Begründung"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.savingsPerWeek",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Saved actions per week",
+                    "de": "Gesparte Handgriffe pro Woche"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.id",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID",
+                    "de": "ID"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.accept",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accept",
+                    "de": "Annehmen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.reject",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject",
+                    "de": "Ablehnen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.snooze",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Later (7 days)",
+                    "de": "Später (7 Tage)"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestion 4",
+                    "de": "Vorschlag 4"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.title",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Title",
+                    "de": "Titel"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.reason",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reason",
+                    "de": "Begründung"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.savingsPerWeek",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Saved actions per week",
+                    "de": "Gesparte Handgriffe pro Woche"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.id",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID",
+                    "de": "ID"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.accept",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accept",
+                    "de": "Annehmen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.reject",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject",
+                    "de": "Ablehnen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.snooze",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Later (7 days)",
+                    "de": "Später (7 Tage)"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Suggestion 5",
+                    "de": "Vorschlag 5"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.title",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Title",
+                    "de": "Titel"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.reason",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reason",
+                    "de": "Begründung"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.savingsPerWeek",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Saved actions per week",
+                    "de": "Gesparte Handgriffe pro Woche"
+                },
+                "type": "number",
+                "role": "value",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.id",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "ID",
+                    "de": "ID"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.accept",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Accept",
+                    "de": "Annehmen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.reject",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject",
+                    "de": "Ablehnen"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.snooze",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Later (7 days)",
+                    "de": "Später (7 Tage)"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
             "_id": "analysis",
             "type": "channel",
             "common": {

@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { expect } = require('chai');
 const { gunzipSync } = require('node:zlib');
+const fs = require('node:fs');
 const { tests } = require('@iobroker/testing');
 
 const LIGHT = '0_userdata.0.cortexTest.light';
@@ -67,6 +68,20 @@ tests.integration(path.join(__dirname, '..'), {
                         modeValues: [{ id: HOLIDAY, kind: 'holiday' }],
                     },
                 });
+                // Recorded days with a habit: the test light is switched off by hand every evening at about 21:45
+                const dataDir = path.join(harness.testDir, 'iobroker-data', 'cortex.0');
+                fs.mkdirSync(dataDir, { recursive: true });
+                fs.rmSync(path.join(dataDir, 'feedback.json'), { force: true });
+                for (let d = 7; d >= 1; d--) {
+                    const day = new Date();
+                    day.setDate(day.getDate() - d);
+                    day.setHours(21, 40 + (d % 3) * 3, 0, 0);
+                    const pad = n => String(n).padStart(2, '0');
+                    const file = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}.jsonl`;
+                    const event = { t: day.getTime(), id: LIGHT, v: false, o: 'device', s: '0_userdata', b: day.getTime() };
+                    fs.writeFileSync(path.join(dataDir, file), `${JSON.stringify(event)}\n`);
+                }
+
                 // As after a manual npm install of a newer package: an object of the instance is missing
                 await harness.objects.delObjectAsync('cortex.0.info.contextSources');
                 await harness.startAdapterAndWait();
@@ -104,6 +119,19 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(recent[0]).to.include({ reason: 'command', room: 'Test room' });
                 expect(recent[0].names).to.deep.equal(['Test light']);
                 expect((await harness.states.getStateAsync('cortex.0.analysis.lastRun')).val).to.be.a('number');
+                // The habit becomes a suggestion …
+                await waitForState(harness, 'cortex.0.suggestions.count', v => v === 1);
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.match(
+                    /^Switch off Test light .*every day at 21:4\d$/,
+                );
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.1.reason')).val).to.contain('of 6 days');
+                // … and disappears when it is rejected with the button of its slot
+                await harness.states.setStateAsync('cortex.0.suggestions.1.reject', { val: true, ack: false });
+                await waitForState(harness, 'cortex.0.suggestions.count', v => v === 0);
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.equal('');
+                const feedback = JSON.parse(fs.readFileSync(path.join(dataDir, 'feedback.json'), 'utf8'));
+                expect(Object.values(feedback)[0]).to.include({ status: 'rejected', rejections: 1 });
+
                 // Names of the raw statistics are updated for existing installations
                 const raw = await harness.objects.getObjectAsync('cortex.0.stats.manualActions');
                 expect(raw.common.name.en).to.contain('(raw)');
