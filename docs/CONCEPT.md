@@ -213,6 +213,20 @@ Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.
 - Erste Vorschau beim Benutzer (4 vollständige Tage): ein Vorschlag, „Licht täglich gegen 21:48 ausschalten
   (4 von 4 Tagen)“
 
+**Erster echter Vorschlag beim Benutzer: abgelehnt – und warum das lehrreich ist.** „Leuchte Badezimmer täglich um
+21:48 ausschalten“ (4 von 4 Tagen) war statistisch richtig, als Automation aber falsch:
+
+1. **Die Uhrzeit ist nur ein Stellvertreter.** Das Badlicht geht beim Zubettgehen aus – in 6 von 9 Abenden innerhalb
+   von 9 min nach der „Gute Nacht“-Routine, in 9 von 9 Fällen 0–1 min nach der letzten Bewegung im Bad.
+   Uhrzeit-Vorschläge sind der schwächste Typ; sie sollen zurücktreten, wenn ein Ereignis dieselben Handgriffe erklärt
+   (❓ umsetzen mit den Folgeaktionen).
+2. **Was ein Bewegungsmelder einschaltet, schaltet er selbst wieder aus.** Das Badlicht wurde 63-mal vom Melder und
+   1-mal von Hand eingeschaltet; das Ausschalten von Hand kommt der Bridge nur zuvor. ✅ Umgesetzt: Geräte, die
+   überwiegend ein Sensor einschaltet (≥ 5-mal und ≥ 50 % aller Einschaltungen), bekommen keine Vorschläge. Die Trennung
+   ist in den Daten scharf (über 90 % bei Melder-Lampen, unter 30 % bei Lampen am Schalter).
+3. Die Idee „Ausschalten bei Ruhe“ (Vergessensschutz) ist damit für Melder-Lampen überflüssig; für Lampen ohne Melder
+   bleibt sie denkbar, braucht aber einen Sensor im Raum – zurückgestellt.
+
 ## Bausteine v0.1
 
 ### 1. Relevanz-Filter

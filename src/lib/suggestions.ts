@@ -308,8 +308,12 @@ export function findTimePatterns(
         return times[ref];
     };
 
+    const sensorControlled = sensorControlledDevices(actions, lookup);
     const suggestions: Suggestion[] = [];
     for (const { state, dir, occurrences, automated } of groups.values()) {
+        if (sensorControlled.has(state.device)) {
+            continue;
+        }
         const patterns: Pattern[] = [];
         const separate: Pattern[] = [];
         for (const days of ['workdays', 'weekend'] as const) {
@@ -345,6 +349,38 @@ export function findTimePatterns(
     }
     return withoutShortUse(suggestions, window).sort(
         (a, b) => b.savingsPerWeek - a.savingsPerWeek || b.support.days - a.support.days,
+    );
+}
+
+/** At least this many switch-ons by a sensor, and at least this share of all switch-ons */
+const SENSOR_CONTROL_MIN = 5;
+const SENSOR_CONTROL_SHARE = 0.5;
+
+/**
+ * Devices that a sensor switches on most of the time (a motion sensor of a bridge): the same automation switches them
+ * off again. Switching them by hand only beats the automation by a few minutes – no suggestion for them.
+ */
+function sensorControlledDevices(actions: Action[], lookup: (id: string) => ObservedState | undefined): Set<string> {
+    const counts = new Map<string, { sensor: number; all: number }>();
+    for (const action of actions) {
+        if (!action.events.some(e => e.v === true)) {
+            continue;
+        }
+        const device = lookup(action.events[0].id)?.device;
+        if (!device) {
+            continue;
+        }
+        const c = counts.get(device) ?? { sensor: 0, all: 0 };
+        c.all++;
+        if (action.reason === 'external') {
+            c.sensor++;
+        }
+        counts.set(device, c);
+    }
+    return new Set(
+        [...counts]
+            .filter(([, c]) => c.sensor >= SENSOR_CONTROL_MIN && c.sensor >= SENSOR_CONTROL_SHARE * c.all)
+            .map(([device]) => device),
     );
 }
 

@@ -114,6 +114,16 @@ describe('findTimePatterns', () => {
         assert.deepEqual(findTimePatterns(actions, lookup, days(7), options), []);
     });
 
+    it('nothing for a lamp that a motion sensor switches on: the bridge switches it off as well', () => {
+        const actions = days(7).flatMap((_, d) => [
+            // Switched on by the motion sensor several times a day …
+            ...[7, 12, 19].map(h => ({ ...action(at(d, h, 0), lamp, true, 'automated'), reason: 'external' as const })),
+            // … switched off by hand every evening before the bridge does it
+            action(at(d, 21, 45), lamp, false),
+        ]);
+        assert.deepEqual(findTimePatterns(actions, lookup, days(7), options), []);
+    });
+
     it('refers to sunset when the action follows the sun over weeks', () => {
         // Around the equinox the sunset moves by about 2 min a day; the lamp goes on 15 min after it
         const location = { latitude: 52.52, longitude: 13.405 };
