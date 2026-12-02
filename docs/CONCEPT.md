@@ -224,6 +224,13 @@ Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.
    1-mal von Hand eingeschaltet; das Ausschalten von Hand kommt der Bridge nur zuvor. ✅ Umgesetzt: Geräte, die
    überwiegend ein Sensor einschaltet (≥ 5-mal und ≥ 50 % aller Einschaltungen), bekommen keine Vorschläge. Die Trennung
    ist in den Daten scharf (über 90 % bei Melder-Lampen, unter 30 % bei Lampen am Schalter).
+**Folgeaktionen (umgesetzt, `src/lib/followups.ts`):** „Y schalten, wenn X geschaltet wird“ (X auch Tür/Fenster).
+Gezählt nur die Fälle, in denen die Folge **möglich** war (Y noch an bzw. noch aus) – ohne diese Bedingung erreichte
+in den echten Daten kein Paar 50 %. Schwellen: ≥ 4 Fälle an ≥ 3 Tagen, ≥ 60 % der möglichen Fälle, ≥ 40 % aller
+Handgriffe an Y folgen auf X, mindestens 3-mal häufiger als zufällig; je Folge nur der beste Auslöser. Eine Folgeaktion
+ersetzt den Uhrzeit-Vorschlag derselben Handlung. Beim Benutzer mit 4 vollständigen Tagen noch kein Paar über den
+Schwellen (Kandidaten mit 2–3 Fällen).
+
 3. Die Idee „Ausschalten bei Ruhe“ (Vergessensschutz) ist damit für Melder-Lampen überflüssig; für Lampen ohne Melder
    bleibt sie denkbar, braucht aber einen Sensor im Raum – zurückgestellt.
 

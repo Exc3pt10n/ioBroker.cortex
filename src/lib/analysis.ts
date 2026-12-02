@@ -47,6 +47,8 @@ export interface AnalysisResult {
     actions: Action[];
     /** Complete days (YYYY-MM-DD): neither the first day of the recording nor today */
     completeDates: string[];
+    /** Sensor changes (doors and windows can trigger follow-ups) */
+    sensorEvents: RecordedEvent[];
 }
 
 const MAX_RECENT = 30;
@@ -137,6 +139,7 @@ export function analyse(
         recentManual,
         actions: result.actions,
         completeDates: complete.map(d => d.date),
+        sensorEvents: events.filter(e => e.o === 'sensor'),
     };
 }
 

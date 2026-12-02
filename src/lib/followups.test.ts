@@ -1,0 +1,121 @@
+import { strict as assert } from 'node:assert';
+import type { Action } from './cleanup';
+import type { RecordedEvent } from './classify';
+import { DEFAULT_FOLLOW_UP_OPTIONS, findFollowUps, type FollowUpOptions } from './followups';
+import type { ObservedState } from './relevance';
+
+const DAY = 24 * 60 * 60 * 1000;
+const MONDAY = new Date(2026, 10, 2).getTime();
+const at = (day: number, h: number, m: number, s = 0): number => MONDAY + day * DAY + ((h * 60 + m) * 60 + s) * 1000;
+const dates = (n: number): string[] =>
+    Array.from({ length: n }, (_, i) => {
+        const d = new Date(MONDAY + i * DAY);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    });
+
+function light(id: string, name: string, room?: string): ObservedState {
+    return {
+        id: `hue.0.${id}.on`,
+        kind: 'action',
+        category: 'light',
+        role: 'switch.light',
+        instance: 'hue.0',
+        name,
+        room,
+        device: `hue.0.${id}`,
+    };
+}
+const hall = light('hall', 'Hall light');
+const bath = light('bath', 'Bathroom light');
+const terrace = light('terrace', 'Terrace light');
+const door: ObservedState = {
+    id: 'hm.0.door.STATE',
+    kind: 'trigger',
+    category: 'door',
+    role: 'sensor.door',
+    instance: 'hm.0',
+    name: 'Terrace door',
+    device: 'hm.0.door',
+};
+const all = [hall, bath, terrace, door];
+const lookup = (id: string): ObservedState | undefined => all.find(s => s.id === id);
+
+function act(t: number, state: ObservedState, v: boolean, verdict: Action['verdict'] = 'manual'): Action {
+    return {
+        start: t,
+        end: t,
+        events: [{ t, id: state.id, v, o: 'device', s: '', b: t }],
+        ids: [state.id],
+        instances: [state.instance],
+        origin: 'device',
+        reason: verdict === 'manual' ? 'button' : 'external',
+        verdict,
+    };
+}
+
+const options: FollowUpOptions = { ...DEFAULT_FOLLOW_UP_OPTIONS, lang: 'en' };
+
+describe('findFollowUps', () => {
+    it('bathroom light goes off after the hall light – counted only on evenings it was still on', () => {
+        const actions: Action[] = [];
+        for (let d = 0; d < 10; d++) {
+            // Hall light on in the evening, off at bed time
+            actions.push(act(at(d, 19, 0), hall, true), act(at(d, 22, 30), hall, false));
+            if (d % 5 !== 4) {
+                // On 8 evenings the bathroom light is still on and switched off 1–2 min after the hall light
+                actions.push(act(at(d, 21, 0), bath, true), act(at(d, 22, 31, d * 7), bath, false));
+            }
+        }
+        const [s, ...rest] = findFollowUps(actions, [], lookup, dates(10), options);
+        assert.equal(rest.length, 0);
+        assert.equal(s.kind, 'follow');
+        assert.equal(s.title, 'Switch off Bathroom light when Hall light is switched off');
+        // The two evenings with the bathroom light already off do not count against the pattern
+        assert.deepEqual(s.support, { days: 8, of: 8 });
+        assert.match(s.reason, /in 8 of 8 cases \(on 8 days\) while it was still on/);
+        assert.equal(s.trigger?.name, 'Hall light');
+    });
+
+    it('a door as trigger: terrace light after opening the terrace door', () => {
+        const actions: Action[] = [];
+        const sensors: RecordedEvent[] = [];
+        for (let d = 0; d < 6; d++) {
+            sensors.push({ t: at(d, 20, 0), id: door.id, v: true, o: 'sensor', s: '', b: 0 });
+            actions.push(act(at(d, 20, 0, 40), terrace, true), act(at(d, 22, 0), terrace, false));
+            sensors.push({ t: at(d, 22, 1), id: door.id, v: false, o: 'sensor', s: '', b: 0 });
+        }
+        const result = findFollowUps(actions, sensors, lookup, dates(6), options);
+        const on = result.find(s => s.direction === 'on')!;
+        assert.equal(on.title, 'Switch on Terrace light when Terrace door is opened');
+        assert.equal(on.delaySeconds, 40);
+        assert.match(on.reason, /right after Terrace door was opened/);
+    });
+
+    it('no suggestion for coincidences, too few cases, or lamps a motion sensor controls', () => {
+        // The bathroom light is switched off often during the day – right after the hall light only by chance
+        const busy: Action[] = [];
+        for (let d = 0; d < 6; d++) {
+            busy.push(act(at(d, 12, 0), hall, false));
+            for (let h = 6; h < 23; h++) {
+                busy.push(act(at(d, h, 1), bath, true), act(at(d, h, 2), bath, false));
+            }
+        }
+        assert.deepEqual(findFollowUps(busy, [], lookup, dates(6), options), []);
+
+        const few = [0, 1].flatMap(d => [
+            act(at(d, 21, 0), bath, true),
+            act(at(d, 22, 30), hall, false),
+            act(at(d, 22, 31), bath, false),
+        ]);
+        assert.deepEqual(findFollowUps(few, [], lookup, dates(2), options), []);
+
+        const motion: Action[] = [];
+        for (let d = 0; d < 8; d++) {
+            for (const h of [7, 12, 18]) {
+                motion.push(act(at(d, h, 0), bath, true, 'automated'));
+            }
+            motion.push(act(at(d, 22, 30), hall, false), act(at(d, 22, 31), bath, false));
+        }
+        assert.deepEqual(findFollowUps(motion, [], lookup, dates(8), options), []);
+    });
+});

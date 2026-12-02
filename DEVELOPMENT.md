@@ -55,7 +55,8 @@ src/
   lib/export        anonymous export (hashed IDs, no names or rooms)
   lib/cleanup       actions from events, person or automation per action with a reason (tested)
   lib/analysis      nightly analysis: cleanup over the recorded days, results for cortex.0.analysis (tested)
-  lib/suggestions   time patterns of manual actions, feedback (tested)
+  lib/suggestions   time patterns of manual actions, combination with follow-ups, feedback (tested)
+  lib/followups     follow-ups: a manual action that regularly follows another change (tested)
   lib/sun           sunrise and sunset from date and location (tested)
 scripts/
   analyze-export.ts applies the cleanup to an anonymous export (development tool)

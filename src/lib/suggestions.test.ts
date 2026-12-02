@@ -5,6 +5,7 @@ import { sunTimes } from './sun';
 import {
     DEFAULT_SUGGESTION_OPTIONS,
     applyFeedback,
+    combine,
     findTimePatterns,
     select,
     type Suggestion,
@@ -181,5 +182,21 @@ describe('select and feedback', () => {
         assert.equal(select([suggestion('x', 20, 24)], first, now + 100 * DAY).length, 1);
         const second = applyFeedback(first, suggestion('x', 20, 24), 'reject', now + 100 * DAY);
         assert.deepEqual(select([suggestion('x', 60, 61)], second, now + 400 * DAY), []);
+    });
+});
+
+describe('combine', () => {
+    it('a follow-up replaces the time pattern of the same action', () => {
+        const time = [
+            { id: 't1', device: 'bath', direction: 'off', savingsPerWeek: 7, support: { days: 4, of: 4 } },
+            { id: 't2', device: 'kitchen', direction: 'on', savingsPerWeek: 5, support: { days: 5, of: 7 } },
+        ] as Suggestion[];
+        const follow = [
+            { id: 'f1', device: 'bath', direction: 'off', savingsPerWeek: 6, support: { days: 6, of: 7 } },
+        ] as Suggestion[];
+        assert.deepEqual(
+            combine(time, follow).map(s => s.id),
+            ['f1', 't2'],
+        );
     });
 });

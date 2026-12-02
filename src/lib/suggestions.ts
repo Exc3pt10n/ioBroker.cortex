@@ -16,7 +16,8 @@ export type Reference = 'clock' | 'sunrise' | 'sunset';
 
 export interface Suggestion {
     id: string;
-    kind: 'time';
+    /** time: recurring time of day; follow: follows another change ("when X goes off, Y goes off too") */
+    kind: 'time' | 'follow';
     device: string;
     /** State that was switched (the first one of the actions) */
     stateId: string;
@@ -26,12 +27,24 @@ export interface Suggestion {
     direction: Direction;
     /** Typical value (e.g. brightness 70) */
     value: ioBroker.StateValue;
-    days: DayType;
-    /** Typical time of day HH:MM (clock), or offset to the sun in minutes */
-    time: string;
-    reference: Reference;
+    /** Time patterns: kind of days, typical time of day HH:MM (clock) or offset to the sun in minutes */
+    days?: DayType;
+    time?: string;
+    reference?: Reference;
     offsetMinutes?: number;
-    /** Days with the action in the time window, of all observed days of this kind */
+    /** Follow-ups: the change it follows, and the typical delay */
+    trigger?: {
+        device: string;
+        stateId: string;
+        name: string;
+        direction: Direction | 'opened' | 'closed';
+        sensor: boolean;
+    };
+    delaySeconds?: number;
+    /**
+     * Evidence: time patterns – days with the action in the window of all observed days of this kind; follow-ups –
+     * cases with the follow-up of all cases in which it was possible
+     */
     support: { days: number; of: number };
     savingsPerWeek: number;
     title: string;
@@ -90,7 +103,7 @@ const SUN_MAX_OFFSET = 2 * 60 * 60;
 /** … and once the sun has moved by at least 10 min in the observed days (otherwise clock and sun look alike) */
 const SUN_MIN_SHIFT = 10 * 60;
 
-function direction(category: string | undefined, value: ioBroker.StateValue): Direction | undefined {
+export function direction(category: string | undefined, value: ioBroker.StateValue): Direction | undefined {
     if (category === 'blind') {
         if (typeof value !== 'number') {
             return undefined;
@@ -106,7 +119,7 @@ function direction(category: string | undefined, value: ioBroker.StateValue): Di
     return undefined;
 }
 
-function localDate(ms: number): string {
+export function localDate(ms: number): string {
     const d = new Date(ms);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
@@ -127,7 +140,7 @@ function clock(seconds: number): string {
     return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
 }
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
     const sorted = [...values].sort((a, b) => a - b);
     const mid = sorted.length >> 1;
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
@@ -360,7 +373,10 @@ const SENSOR_CONTROL_SHARE = 0.5;
  * Devices that a sensor switches on most of the time (a motion sensor of a bridge): the same automation switches them
  * off again. Switching them by hand only beats the automation by a few minutes – no suggestion for them.
  */
-function sensorControlledDevices(actions: Action[], lookup: (id: string) => ObservedState | undefined): Set<string> {
+export function sensorControlledDevices(
+    actions: Action[],
+    lookup: (id: string) => ObservedState | undefined,
+): Set<string> {
     const counts = new Map<string, { sensor: number; all: number }>();
     for (const action of actions) {
         if (!action.events.some(e => e.v === true)) {
@@ -392,7 +408,7 @@ const OPPOSITE: Record<Direction, Direction> = { on: 'off', off: 'on', open: 'cl
  */
 function withoutShortUse(suggestions: Suggestion[], window: number): Suggestion[] {
     const minutes = (s: Suggestion): number => {
-        const [h, m] = s.time.split(':').map(Number);
+        const [h, m] = (s.time ?? '00:00').split(':').map(Number);
         return s.reference === 'clock' ? h * 60 + m : (s.offsetMinutes ?? 0);
     };
     return suggestions.filter(
@@ -508,6 +524,17 @@ function toSuggestion(state: ObservedState, dir: Direction, pattern: Pattern, t:
             savingsPerWeek,
         ),
     };
+}
+
+/**
+ * Time patterns and follow-ups together. A time of day is often only a stand-in for an event ("21:48" = going to bed):
+ * when a follow-up explains the same action of the same device, the time pattern gives way.
+ */
+export function combine(time: Suggestion[], follow: Suggestion[]): Suggestion[] {
+    const explained = new Set(follow.map(s => `${s.device}|${s.direction}`));
+    return [...follow, ...time.filter(s => !explained.has(`${s.device}|${s.direction}`))].sort(
+        (a, b) => b.savingsPerWeek - a.savingsPerWeek || b.support.days - a.support.days,
+    );
 }
 
 /** Suggestions to show: no accepted ones, no snoozed ones, rejected ones only with clearly more evidence */

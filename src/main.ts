@@ -10,9 +10,11 @@ import { buildExport } from './lib/export';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
 import { analyse, describeManual, stateInfo } from './lib/analysis';
+import { DEFAULT_FOLLOW_UP_OPTIONS, findFollowUps } from './lib/followups';
 import {
     DEFAULT_SUGGESTION_OPTIONS,
     applyFeedback,
+    combine,
     findTimePatterns,
     select,
     type FeedbackAction,
@@ -417,11 +419,17 @@ class Cortex extends utils.Adapter {
                 result.recentManual.slice(0, 15).map(describeManual).join('\n'),
                 true,
             );
-            this.candidates = findTimePatterns(result.actions, this.lookup, result.completeDates, {
-                ...DEFAULT_SUGGESTION_OPTIONS,
-                lang: this.lang,
-                location: this.location,
-            });
+            this.candidates = combine(
+                findTimePatterns(result.actions, this.lookup, result.completeDates, {
+                    ...DEFAULT_SUGGESTION_OPTIONS,
+                    lang: this.lang,
+                    location: this.location,
+                }),
+                findFollowUps(result.actions, result.sensorEvents, this.lookup, result.completeDates, {
+                    ...DEFAULT_FOLLOW_UP_OPTIONS,
+                    lang: this.lang,
+                }),
+            );
             this.completeDays = result.completeDates.length;
             await this.updateSuggestions(this.completeDays);
             const message = `Analysed ${events.length} events of ${days.length} days in ${Date.now() - started} ms: ${

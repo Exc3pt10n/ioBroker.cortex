@@ -54,12 +54,14 @@ Results under `cortex.0.analysis`: manual actions per day, share of manual actio
 
 ## Suggestions
 
-After each analysis Cortex looks for manual actions that recur at about the same time of day and suggests them as automations – at most 5 at a time, sorted by the actions they would save per week. Example: *"Switch off Ceiling light (Bedroom) every day at 21:45 – switched off by hand on 6 of 7 days between 21:40 and 21:51. Saves about 6 actions per week."*
+After each analysis Cortex looks for manual actions that recur at about the same time of day or right after another change, and suggests them as automations – at most 5 at a time, sorted by the actions they would save per week. Example: *"Switch off Ceiling light (Bedroom) every day at 21:45 – switched off by hand on 6 of 7 days between 21:40 and 21:51. Saves about 6 actions per week."*
 
 - Only manual actions after the analysis count, so existing automations are never suggested again.
 - The days are the measure (at least 4 days and 60 % of the observed days of this kind: working days, weekends or every day).
 - The time refers to the clock or to sunrise/sunset, whichever explains the actions better (the sun only once it has moved noticeably during the observed days).
 - A lamp switched on and off again within the same time window (walking through a room) is no suggestion.
+- **Follow-ups:** "Switch off Bathroom light when Hall light is switched off" – a manual action that regularly follows another change (also a door or window opening), counted only in the cases where it was possible (the bathroom light was still on). A follow-up replaces a time-of-day suggestion for the same action: the time is often only a stand-in for the event.
+- Devices that a motion sensor switches on most of the time get no suggestions: the same automation switches them off again.
 
 The suggestions are shown in the instance settings (tab "Suggestions") with buttons, and as states under `cortex.0.suggestions` (slots `1` … `5`, `json`, `status`). **Accept**: you create the automation yourself, the suggestion disappears. **Reject**: it only returns after 90 days with at least twice as many days and a clearly higher share, never after a second rejection. **Later**: hidden for 7 days. The feedback is stored in the instance data directory. Scripts and other user interfaces can send it to `cortex.0.suggestions.feedback` as `{"id": "…", "action": "accept|reject|snooze"}`.
 
