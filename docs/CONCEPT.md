@@ -438,6 +438,18 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
 | 0.3.0 | Bedingung → Aktion (Hitzeschutz u. Ä.) aus Umgebungswerten | Muster, die vom Wetter abhängen |
 | danach | Cortex in SmartVis | bevorzugte Oberfläche |
 
+## Nächste Schritte (Stand 4.12.2026)
+
+1. **Ablehnen mit Grund** (vereinbart, umsetzen bei der nächsten Anpassung): statt eines „Ablehnen“-Buttons
+   - **Falsch erkannt** – Fehler der Erkennung; zählt für die Qualitätsmessung
+   - **Stimmt, aber nicht gewollt** – richtig erkannt, trotzdem nicht vorschlagen (Beispiel: die Tochter schaltet das
+     Licht gern selbst ein)
+   - **Gerät nie vorschlagen** – keine Vorschläge mehr für dieses Gerät
+   Gespeichert in der Rückmeldung; Grund auch über `suggestions.feedback` (`reason`) setzbar.
+2. Mit neuen Daten des Benutzers: Folgeaktionen prüfen (Kandidaten knapp unter den Schwellen: „Licht aus, wenn
+   anderes Licht aus“ mit 4 von 5 bzw. 5 von 9 Fällen).
+3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
+
 ## Offene Fragen
 
 - ❓ Gruppen (Hue-Raum „Alle Lichter“ vs. Einzellampen): nur eine Aktion zählen
