@@ -672,6 +672,17 @@
                     "lg": 4,
                     "xl": 4
                 },
+                "timeSuggestions": {
+                    "type": "checkbox",
+                    "label": "Suggestions at a time of day",
+                    "help": "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
                 "_log": {
                     "type": "header",
                     "text": "Event log",

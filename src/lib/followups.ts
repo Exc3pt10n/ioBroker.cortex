@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import type { Action } from './cleanup';
 import type { RecordedEvent } from './classify';
 import type { ObservedState } from './relevance';
+import { sunTimes } from './sun';
 import { direction, localDate, median, sensorControlledDevices, type Direction, type Suggestion } from './suggestions';
 
 export interface FollowUpOptions {
@@ -22,6 +23,8 @@ export interface FollowUpOptions {
     /** Share of all manual Y that followed X – X must be the main reason for Y */
     minCoverage: number;
     lang: string;
+    /** For the condition "when it is dark" (sunset to sunrise) */
+    location?: { latitude: number; longitude: number };
 }
 
 export const DEFAULT_FOLLOW_UP_OPTIONS: Omit<FollowUpOptions, 'lang'> = {
@@ -32,7 +35,7 @@ export const DEFAULT_FOLLOW_UP_OPTIONS: Omit<FollowUpOptions, 'lang'> = {
     minCoverage: 0.4,
 };
 
-type TriggerDirection = Direction | 'opened' | 'closed';
+type TriggerDirection = Direction | 'opened' | 'closed' | 'motion';
 
 interface Occurrence {
     t: number;
@@ -60,15 +63,20 @@ const TEXTS = {
             close: 'geschlossen wird',
             opened: 'geöffnet wird',
             closed: 'geschlossen wird',
+            motion: 'Bewegung erkennt',
         },
-        triggerPast: {
-            on: 'dem Einschalten',
-            off: 'dem Ausschalten',
-            open: 'dem Öffnen',
-            close: 'dem Schließen',
-            opened: 'dem Öffnen',
-            closed: 'dem Schließen',
-        },
+        phrase: (dir: TriggerDirection, name: string): string =>
+            ({
+                on: `dem Einschalten von ${name}`,
+                off: `dem Ausschalten von ${name}`,
+                open: `dem Öffnen von ${name}`,
+                close: `dem Schließen von ${name}`,
+                opened: `dem Öffnen von ${name}`,
+                closed: `dem Schließen von ${name}`,
+                motion: `einer Bewegung an ${name}`,
+            })[dir],
+        dark: ' und es dunkel ist',
+        darkReason: ' Nur bei Dunkelheit – tagsüber nicht.',
         still: { on: 'noch aus', off: 'noch an', open: 'noch zu', close: 'noch offen' },
         delay: (seconds: number) => (seconds < 60 ? 'gleich' : `etwa ${Math.round(seconds / 60)} Min.`),
         title: (follow: string, verb: string, trigger: string, when: string) =>
@@ -79,13 +87,12 @@ const TEXTS = {
             of: number,
             days: number,
             delay: string,
-            triggerPast: string,
-            trigger: string,
+            phrase: string,
             past: string,
             still: string,
             savings: number,
         ) =>
-            `${follow} wurde in ${cases} von ${of} Fällen (an ${days} Tagen) ${delay} nach ${triggerPast} von ${trigger} von Hand ${past}, wenn es ${still} war. Spart etwa ${savings} Handgriffe pro Woche.`,
+            `${follow} wurde in ${cases} von ${of} Fällen (an ${days} Tagen) ${delay} nach ${phrase} von Hand ${past}, wenn es ${still} war. Spart etwa ${savings} Handgriffe pro Woche.`,
     },
     en: {
         verb: { on: 'switch on', off: 'switch off', open: 'open', close: 'close' },
@@ -97,15 +104,20 @@ const TEXTS = {
             close: 'is closed',
             opened: 'is opened',
             closed: 'is closed',
+            motion: 'detects motion',
         },
-        triggerPast: {
-            on: 'was switched on',
-            off: 'was switched off',
-            open: 'was opened',
-            close: 'was closed',
-            opened: 'was opened',
-            closed: 'was closed',
-        },
+        phrase: (dir: TriggerDirection, name: string): string =>
+            ({
+                on: `${name} was switched on`,
+                off: `${name} was switched off`,
+                open: `${name} was opened`,
+                close: `${name} was closed`,
+                opened: `${name} was opened`,
+                closed: `${name} was closed`,
+                motion: `motion at ${name}`,
+            })[dir],
+        dark: ' and it is dark',
+        darkReason: ' Only when it is dark – not during the day.',
         still: { on: 'still off', off: 'still on', open: 'still closed', close: 'still open' },
         delay: (seconds: number) => (seconds < 60 ? 'right' : `about ${Math.round(seconds / 60)} min`),
         title: (follow: string, verb: string, trigger: string, when: string) =>
@@ -116,13 +128,12 @@ const TEXTS = {
             of: number,
             days: number,
             delay: string,
-            triggerPast: string,
-            trigger: string,
+            phrase: string,
             past: string,
             still: string,
             savings: number,
         ) =>
-            `${follow} was ${past} by hand ${delay} after ${trigger} ${triggerPast} in ${cases} of ${of} cases (on ${days} days) while it was ${still}. Saves about ${savings} actions per week.`,
+            `${follow} was ${past} by hand ${delay} after ${phrase} in ${cases} of ${of} cases (on ${days} days) while it was ${still}. Saves about ${savings} actions per week.`,
     },
 };
 
@@ -148,6 +159,19 @@ export function findFollowUps(
     const window = options.windowSeconds * 1000;
     const observed = new Set(observedDates);
     const sensorControlled = sensorControlledDevices(actions, lookup);
+    const sunCache = new Map<string, { sunrise?: number; sunset?: number }>();
+    const isDark = (at: number): boolean => {
+        if (!options.location) {
+            return false;
+        }
+        const date = localDate(at);
+        let sun = sunCache.get(date);
+        if (!sun) {
+            sun = sunTimes(at, options.location.latitude, options.location.longitude);
+            sunCache.set(date, sun);
+        }
+        return sun.sunrise !== undefined && sun.sunset !== undefined && (at < sun.sunrise || at > sun.sunset);
+    };
 
     const occurrences: Occurrence[] = [];
     for (const action of actions) {
@@ -167,7 +191,10 @@ export function findFollowUps(
     }
     for (const e of sensorEvents) {
         const state = lookup(e.id);
-        if (state && (state.category === 'door' || state.category === 'window') && observed.has(localDate(e.t))) {
+        if (!state || !observed.has(localDate(e.t))) {
+            continue;
+        }
+        if (state.category === 'door' || state.category === 'window') {
             occurrences.push({
                 t: e.t,
                 device: state.device,
@@ -176,6 +203,9 @@ export function findFollowUps(
                 manual: false,
                 sensor: true,
             });
+        } else if (state.category === 'motion' && e.v === true) {
+            // Motion as trigger: someone walks into the hall and then switches the living room light
+            occurrences.push({ t: e.t, device: state.device, dir: 'motion', state, manual: false, sensor: true });
         }
     }
     occurrences.sort((a, b) => a.t - b.t);
@@ -248,34 +278,64 @@ export function findFollowUps(
         const triggers = byKey.get(key(trigger)) ?? [];
         const candidates = followsByKey.get(key(follow)) ?? [];
         const wanted = !isOn(follow.dir);
-        let possible = 0;
-        const delays: number[] = [];
-        const days = new Set<string>();
-        for (const tr of triggers) {
-            if (stateAt(follow.device, tr.t) !== wanted) {
-                continue;
+        const evaluate = (
+            include: (t: number) => boolean,
+        ): { possible: number; delays: number[]; days: Set<string> } => {
+            let possible = 0;
+            const delays: number[] = [];
+            const days = new Set<string>();
+            const used = new Set<Occurrence>();
+            let episodeEnd = -Infinity;
+            for (const tr of triggers) {
+                // A motion sensor reports again and again while someone is there: one episode, one case
+                const sameEpisode = tr.t <= episodeEnd;
+                episodeEnd = tr.t + window;
+                if (sameEpisode || !include(tr.t) || stateAt(follow.device, tr.t) !== wanted) {
+                    continue;
+                }
+                possible++;
+                // Every follow-up counts only once
+                const hit = candidates.find(f => f.t > tr.t && f.t - tr.t <= window && !used.has(f));
+                if (hit) {
+                    used.add(hit);
+                    delays.push((hit.t - tr.t) / 1000);
+                    days.add(localDate(hit.t));
+                }
             }
-            possible++;
-            const hit = candidates.find(f => f.t > tr.t && f.t - tr.t <= window);
-            if (hit) {
-                delays.push((hit.t - tr.t) / 1000);
-                days.add(localDate(hit.t));
+            return { possible, delays, days };
+        };
+        const passes = (r: { possible: number; delays: number[]; days: Set<string> }): boolean => {
+            const confidence = r.possible ? r.delays.length / r.possible : 0;
+            const coverage = r.delays.length / (followCount.get(key(follow)) ?? 1);
+            // Coincidence check: how likely is Y within the window after any moment?
+            const baseline = Math.min(1, ((followCount.get(key(follow)) ?? 0) * window) / span);
+            return (
+                r.delays.length >= options.minCases &&
+                r.days.size >= options.minDays &&
+                confidence >= options.minConfidence &&
+                coverage >= options.minCoverage &&
+                confidence >= 3 * baseline
+            );
+        };
+        let result = evaluate(() => true);
+        let dark = false;
+        // Switching on a light: does it only happen in the dark? Then that is the condition.
+        if (isOn(follow.dir) && follow.state.category !== 'blind' && options.location) {
+            const inDark = evaluate(isDark);
+            const inLight = evaluate(x => !isDark(x));
+            const lightConfidence = inLight.possible ? inLight.delays.length / inLight.possible : 0;
+            if (passes(inDark) && inLight.possible >= 2 && lightConfidence <= 0.3) {
+                result = inDark;
+                dark = true;
             }
         }
+        if (!passes(result)) {
+            continue;
+        }
+        const { possible, delays, days } = result;
         const cases = delays.length;
         const confidence = possible ? cases / possible : 0;
         const coverage = cases / (followCount.get(key(follow)) ?? 1);
-        // Coincidence check: how likely is Y within the window after any moment?
-        const baseline = Math.min(1, ((followCount.get(key(follow)) ?? 0) * window) / span);
-        if (
-            cases < options.minCases ||
-            days.size < options.minDays ||
-            confidence < options.minConfidence ||
-            coverage < options.minCoverage ||
-            confidence < 3 * baseline
-        ) {
-            continue;
-        }
         const delay = median(delays);
         const savingsPerWeek = Math.round((cases / observedDates.length) * 7 * 10) / 10;
         const followName = nameOf(follow.state);
@@ -283,7 +343,7 @@ export function findFollowUps(
         const dir = follow.dir as Direction;
         const suggestion: Suggestion & { score: number } = {
             id: createHash('sha256')
-                .update(`follow|${key(trigger)}|${key(follow)}`)
+                .update(`follow|${key(trigger)}|${key(follow)}${dark ? '|dark' : ''}`)
                 .digest('hex')
                 .slice(0, 12),
             kind: 'follow',
@@ -302,21 +362,22 @@ export function findFollowUps(
                 sensor: trigger.sensor,
             },
             delaySeconds: Math.round(delay),
+            ...(dark ? { condition: 'dark' as const } : {}),
             support: { days: cases, of: possible },
             savingsPerWeek,
-            title: t.title(followName, t.verb[dir], triggerName, t.trigger[trigger.dir]),
-            reason: t.reason(
-                followName,
-                cases,
-                possible,
-                days.size,
-                t.delay(delay),
-                t.triggerPast[trigger.dir],
-                triggerName,
-                t.past[dir],
-                t.still[dir],
-                savingsPerWeek,
-            ),
+            title: t.title(followName, t.verb[dir], triggerName, t.trigger[trigger.dir]) + (dark ? t.dark : ''),
+            reason:
+                t.reason(
+                    followName,
+                    cases,
+                    possible,
+                    days.size,
+                    t.delay(delay),
+                    t.phrase(trigger.dir, triggerName),
+                    t.past[dir],
+                    t.still[dir],
+                    savingsPerWeek,
+                ) + (dark ? t.darkReason : ''),
             score: confidence * coverage,
         };
         // One trigger per follow-up: the one that explains it best

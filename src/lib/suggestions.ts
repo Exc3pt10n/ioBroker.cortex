@@ -37,10 +37,12 @@ export interface Suggestion {
         device: string;
         stateId: string;
         name: string;
-        direction: Direction | 'opened' | 'closed';
+        direction: Direction | 'opened' | 'closed' | 'motion';
         sensor: boolean;
     };
     delaySeconds?: number;
+    /** Follow-ups: only when it is dark (sunset to sunrise) */
+    condition?: 'dark';
     /**
      * Evidence: time patterns – days with the action in the window of all observed days of this kind; follow-ups –
      * cases with the follow-up of all cases in which it was possible

@@ -231,6 +231,18 @@ Handgriffe an Y folgen auf X, mindestens 3-mal häufiger als zufällig; je Folge
 ersetzt den Uhrzeit-Vorschlag derselben Handlung. Beim Benutzer mit 4 vollständigen Tagen noch kein Paar über den
 Schwellen (Kandidaten mit 2–3 Fällen).
 
+**Schwerpunkt Ereignisketten (Entscheidung des Benutzers, 4.12.):** Uhrzeiten sind zu individuell („Ich snooze den
+Wecker mal mehr, mal weniger – wenn das Licht dann schon angeht, passt das nicht“). Mit 6 Tagen fanden sich 10
+Uhrzeit-Muster, aber mit breiten Spannen (z. B. 06:25–07:11). Folgen:
+
+- Uhrzeit-Vorschläge sind eine **Option, standardmäßig aus** (für Haushalte mit festen Routinen)
+- Folgeaktionen: **Bewegungsmelder als Auslöser**; viele Meldungen kurz hintereinander sind **eine Episode**, jede
+  Handlung zählt höchstens einmal (vorher Zählfehler „54 von 117 Fällen“)
+- **Bedingung „bei Dunkelheit“** aus dem Sonnenstand: Einschalten nach einem Auslöser, das nur zwischen Sonnenunter-
+  und -aufgang vorkommt (tagsüber ≤ 30 %), wird mit Bedingung vorgeschlagen
+- Erster echter Folgevorschlag beim Benutzer (6 Tage): „Licht einschalten, wenn Schalter X eingeschaltet wird und es
+  dunkel ist“ (4 von 4 Fällen)
+
 3. Die Idee „Ausschalten bei Ruhe“ (Vergessensschutz) ist damit für Melder-Lampen überflüssig; für Lampen ohne Melder
    bleibt sie denkbar, braucht aber einen Sensor im Raum – zurückgestellt.
 

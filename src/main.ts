@@ -419,15 +419,19 @@ class Cortex extends utils.Adapter {
                 result.recentManual.slice(0, 15).map(describeManual).join('\n'),
                 true,
             );
+            // Times of day are optional: they are often only a stand-in for an event (getting up, going to bed)
             this.candidates = combine(
-                findTimePatterns(result.actions, this.lookup, result.completeDates, {
-                    ...DEFAULT_SUGGESTION_OPTIONS,
-                    lang: this.lang,
-                    location: this.location,
-                }),
+                this.config.timeSuggestions
+                    ? findTimePatterns(result.actions, this.lookup, result.completeDates, {
+                          ...DEFAULT_SUGGESTION_OPTIONS,
+                          lang: this.lang,
+                          location: this.location,
+                      })
+                    : [],
                 findFollowUps(result.actions, result.sensorEvents, this.lookup, result.completeDates, {
                     ...DEFAULT_FOLLOW_UP_OPTIONS,
                     lang: this.lang,
+                    location: this.location,
                 }),
             );
             this.completeDays = result.completeDates.length;

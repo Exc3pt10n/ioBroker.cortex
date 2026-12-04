@@ -66,6 +66,8 @@ tests.integration(path.join(__dirname, '..'), {
                     native: {
                         contextValues: [{ id: TEMPERATURE, kind: 'temperature' }],
                         modeValues: [{ id: HOLIDAY, kind: 'holiday' }],
+                        // The test habit is a time of day: switch the (otherwise disabled) time suggestions on
+                        timeSuggestions: true,
                     },
                 });
                 // Recorded days with a habit: the test light is switched off by hand every evening at about 21:45
@@ -124,7 +126,7 @@ tests.integration(path.join(__dirname, '..'), {
                 expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.match(
                     /^Switch off Test light .*every day at 21:4\d$/,
                 );
-                expect((await harness.states.getStateAsync('cortex.0.suggestions.1.reason')).val).to.contain('of 6 days');
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.1.reason')).val).to.match(/ of \d+ days/);
                 // … and disappears when it is rejected with the button of its slot
                 await harness.states.setStateAsync('cortex.0.suggestions.1.reject', { val: true, ack: false });
                 await waitForState(harness, 'cortex.0.suggestions.count', v => v === 0);

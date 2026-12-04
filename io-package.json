@@ -99,7 +99,8 @@
         "contextValues": [],
         "contextRooms": true,
         "modeValues": [],
-        "analysisDays": 14
+        "analysisDays": 14,
+        "timeSuggestions": false
     },
     "objects": [],
     "instanceObjects": [

@@ -58,5 +58,7 @@
     "Suggestion 2": "Предложение 2",
     "Suggestion 3": "Предложение 3",
     "Suggestion 4": "Предложение 4",
-    "Suggestion 5": "Предложение 5"
+    "Suggestion 5": "Предложение 5",
+    "Suggestions at a time of day": "Предложения по времени суток",
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "По умолчанию выключено: время суток часто лишь заменяет событие (подъём, отход ко сну). Предложения, следующие за событием, подходят лучше."
 }

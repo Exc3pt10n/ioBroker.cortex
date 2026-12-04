@@ -58,5 +58,7 @@
     "Suggestion 2": "Suggestie 2",
     "Suggestion 3": "Suggestie 3",
     "Suggestion 4": "Suggestie 4",
-    "Suggestion 5": "Suggestie 5"
+    "Suggestion 5": "Suggestie 5",
+    "Suggestions at a time of day": "Suggesties op een tijdstip",
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Standaard uit: een tijdstip is vaak alleen een vervanging voor een gebeurtenis (opstaan, naar bed gaan). Suggesties die op een gebeurtenis volgen passen beter."
 }

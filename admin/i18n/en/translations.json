@@ -58,5 +58,7 @@
     "Suggestion 2": "Suggestion 2",
     "Suggestion 3": "Suggestion 3",
     "Suggestion 4": "Suggestion 4",
-    "Suggestion 5": "Suggestion 5"
+    "Suggestion 5": "Suggestion 5",
+    "Suggestions at a time of day": "Suggestions at a time of day",
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better."
 }

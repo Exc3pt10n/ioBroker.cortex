@@ -37,7 +37,17 @@ const door: ObservedState = {
     name: 'Terrace door',
     device: 'hm.0.door',
 };
-const all = [hall, bath, terrace, door];
+const hallMotion: ObservedState = {
+    id: 'hue.0.sensors.hall.motion',
+    kind: 'trigger',
+    category: 'motion',
+    role: 'sensor.motion',
+    instance: 'hue.0',
+    name: 'Hall motion',
+    device: 'hue.0.sensors.hall',
+};
+const living = light('living', 'Living room light');
+const all = [hall, bath, terrace, door, hallMotion, living];
 const lookup = (id: string): ObservedState | undefined => all.find(s => s.id === id);
 
 function act(t: number, state: ObservedState, v: boolean, verdict: Action['verdict'] = 'manual'): Action {
@@ -117,5 +127,39 @@ describe('findFollowUps', () => {
             motion.push(act(at(d, 22, 30), hall, false), act(at(d, 22, 31), bath, false));
         }
         assert.deepEqual(findFollowUps(motion, [], lookup, dates(8), options), []);
+    });
+
+    it('motion as trigger, only when it is dark', () => {
+        // Berlin in November: dark before about 7:40 and after about 16:15
+        const location = { latitude: 52.52, longitude: 13.405 };
+        const actions: Action[] = [];
+        const sensors: RecordedEvent[] = [];
+        for (let d = 0; d < 8; d++) {
+            // Coming home in the dark: motion in the hall, living room light on 20 s later
+            sensors.push({ t: at(d, 18, 0), id: hallMotion.id, v: true, o: 'sensor', s: '', b: 0 });
+            actions.push(act(at(d, 18, 0, 20), living, true), act(at(d, 23, 0), living, false));
+            // During the day: motion in the hall, the light stays off
+            sensors.push({ t: at(d, 13, 0), id: hallMotion.id, v: true, o: 'sensor', s: '', b: 0 });
+        }
+        const [s] = findFollowUps(actions, sensors, lookup, dates(8), { ...options, location });
+        assert.equal(s.condition, 'dark');
+        assert.equal(s.title, 'Switch on Living room light when Hall motion detects motion and it is dark');
+        assert.match(s.reason, /right after motion at Hall motion in 7 of 7 cases .* Only when it is dark/);
+        // Without the location the daytime cases count against it: no suggestion
+        assert.deepEqual(findFollowUps(actions, sensors, lookup, dates(8), options), []);
+    });
+
+    it('a motion sensor reporting again and again is one episode, a follow-up counts once', () => {
+        const actions: Action[] = [];
+        const sensors: RecordedEvent[] = [];
+        for (let d = 0; d < 5; d++) {
+            for (let k = 0; k < 20; k++) {
+                sensors.push({ t: at(d, 21, 0, k * 10), id: hallMotion.id, v: true, o: 'sensor', s: '', b: 0 });
+            }
+            actions.push(act(at(d, 20, 0), living, true), act(at(d, 21, 4), living, false));
+        }
+        const [s] = findFollowUps(actions, sensors, lookup, dates(5), options);
+        assert.deepEqual(s.support, { days: 5, of: 5 });
+        assert.equal(s.savingsPerWeek, 7);
     });
 });

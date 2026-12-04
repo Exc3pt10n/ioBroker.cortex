@@ -58,5 +58,7 @@
     "Suggestion 2": "Sugestão 2",
     "Suggestion 3": "Sugestão 3",
     "Suggestion 4": "Sugestão 4",
-    "Suggestion 5": "Sugestão 5"
+    "Suggestion 5": "Sugestão 5",
+    "Suggestions at a time of day": "Sugestões a uma hora do dia",
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Desligado por defeito: uma hora do dia é muitas vezes apenas um substituto de um evento (levantar, deitar). Sugestões que seguem um evento são mais adequadas."
 }
