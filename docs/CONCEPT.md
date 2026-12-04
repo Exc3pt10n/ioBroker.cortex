@@ -241,7 +241,10 @@ Uhrzeit-Muster, aber mit breiten Spannen (z. B. 06:25–07:11). Folgen:
 - **Bedingung „bei Dunkelheit“** aus dem Sonnenstand: Einschalten nach einem Auslöser, das nur zwischen Sonnenunter-
   und -aufgang vorkommt (tagsüber ≤ 30 %), wird mit Bedingung vorgeschlagen
 - Erster echter Folgevorschlag beim Benutzer (6 Tage): „Licht einschalten, wenn Schalter X eingeschaltet wird und es
-  dunkel ist“ (4 von 4 Fällen)
+  dunkel ist“ (4 von 4 Fällen) – **vom Benutzer als sinnvoll bestätigt**, aber abgelehnt: Die Tochter schaltet das
+  Licht gern selbst ein. Erkenntnis: „richtig erkannt, aber nicht gewollt“ ist etwas anderes als „falsch erkannt“.
+  ❓ Ablehnung mit Grund (falsch erkannt / stimmt, aber nicht gewollt / dieses Gerät nie vorschlagen) – trennt
+  Qualitätsmessung der Erkennung von persönlichen Vorlieben
 
 3. Die Idee „Ausschalten bei Ruhe“ (Vergessensschutz) ist damit für Melder-Lampen überflüssig; für Lampen ohne Melder
    bleibt sie denkbar, braucht aber einen Sensor im Raum – zurückgestellt.
