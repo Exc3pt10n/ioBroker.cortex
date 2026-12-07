@@ -73,7 +73,12 @@ tests.integration(path.join(__dirname, '..'), {
                 // Recorded days with a habit: the test light is switched off by hand every evening at about 21:45
                 const dataDir = path.join(harness.testDir, 'iobroker-data', 'cortex.0');
                 fs.mkdirSync(dataDir, { recursive: true });
-                fs.rmSync(path.join(dataDir, 'feedback.json'), { force: true });
+                // Start from an empty log: earlier local runs leave days behind that would dilute the habit
+                for (const file of fs.readdirSync(dataDir)) {
+                    if (file.endsWith('.jsonl') || file === 'feedback.json') {
+                        fs.rmSync(path.join(dataDir, file), { force: true });
+                    }
+                }
                 for (let d = 7; d >= 1; d--) {
                     const day = new Date();
                     day.setDate(day.getDate() - d);
