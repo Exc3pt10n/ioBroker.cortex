@@ -13,12 +13,15 @@ import { analyse, describeManual, stateInfo } from './lib/analysis';
 import { DEFAULT_FOLLOW_UP_OPTIONS, findFollowUps } from './lib/followups';
 import {
     DEFAULT_SUGGESTION_OPTIONS,
+    REJECT_REASONS,
     applyFeedback,
     combine,
+    feedbackSummary,
     findTimePatterns,
     select,
     type FeedbackAction,
     type FeedbackStore,
+    type RejectReason,
     type Suggestion,
 } from './lib/suggestions';
 
@@ -198,22 +201,40 @@ class Cortex extends utils.Adapter {
         return de ? 'Zurzeit kein neuer Vorschlag.' : 'No new suggestion at the moment.';
     }
 
-    /** Button of a slot or the feedback state: accept, reject or snooze a shown suggestion */
+    /**
+     * Button of a slot or the feedback state: accept, reject (with a reason) or snooze a shown suggestion.
+     * Slot buttons: accept, reject (= unwanted), wrong, never, snooze.
+     */
     private async onSuggestionCommand(id: string, state: ioBroker.State): Promise<void> {
         const relative = id.slice(this.namespace.length + 1);
         let suggestion: Suggestion | undefined;
         let action: FeedbackAction | undefined;
-        const slot = /^suggestions\.(\d)\.(accept|reject|snooze)$/.exec(relative);
+        let reason: RejectReason = 'unwanted';
+        const slot = /^suggestions\.(\d)\.(accept|reject|wrong|never|snooze)$/.exec(relative);
         if (slot && state.val) {
             suggestion = this.shown[Number(slot[1]) - 1];
-            action = slot[2] as FeedbackAction;
+            const button = slot[2];
+            if (button === 'wrong' || button === 'never') {
+                action = 'reject';
+                reason = button;
+            } else {
+                action = button as FeedbackAction;
+            }
             await this.setStateAsync(relative, false, true);
         } else if (relative === 'suggestions.feedback' && typeof state.val === 'string') {
             try {
-                const command = JSON.parse(state.val) as { id?: string; action?: string };
+                const command = JSON.parse(state.val) as { id?: string; action?: string; reason?: string };
                 suggestion = this.shown.find(s => s.id === command.id);
                 if (['accept', 'reject', 'snooze'].includes(command.action ?? '')) {
                     action = command.action as FeedbackAction;
+                }
+                if (command.reason !== undefined) {
+                    if (REJECT_REASONS.includes(command.reason as RejectReason)) {
+                        reason = command.reason as RejectReason;
+                    } else {
+                        this.log.warn(`Unknown reason "${command.reason}" – use ${REJECT_REASONS.join(', ')}`);
+                        action = undefined;
+                    }
                 }
             } catch {
                 this.log.warn(`Feedback is no valid JSON: ${state.val}`);
@@ -223,9 +244,9 @@ class Cortex extends utils.Adapter {
         if (!suggestion || !action) {
             return;
         }
-        this.feedback = applyFeedback(this.feedback, suggestion, action, Date.now());
+        this.feedback = applyFeedback(this.feedback, suggestion, action, Date.now(), reason);
         await this.saveFeedback();
-        this.log.info(`Suggestion "${suggestion.title}": ${action}`);
+        this.log.info(`Suggestion "${suggestion.title}": ${action}${action === 'reject' ? ` (${reason})` : ''}`);
         await this.updateSuggestions(this.completeDays);
     }
 
@@ -527,6 +548,7 @@ class Cortex extends utils.Adapter {
             adapterVersion: this.version,
             created: new Date().toISOString(),
             settings: this.classifierOptions(),
+            feedback: feedbackSummary(this.feedback),
         });
         const path = `export/cortex-export-${dayKey(Date.now())}.jsonl.gz`;
         await this.writeFileAsync(this.namespace, path, gzipSync(text));

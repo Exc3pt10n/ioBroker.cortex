@@ -316,8 +316,8 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Feedback: {\"id\": \"…\", \"action\": \"accept|reject|snooze\"}",
-                    "de": "Rückmeldung: {\"id\": \"…\", \"action\": \"accept|reject|snooze\"}"
+                    "en": "Feedback: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"}",
+                    "de": "Rückmeldung: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"}"
                 },
                 "type": "string",
                 "role": "json",
@@ -417,8 +417,65 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Reject",
-                    "de": "Ablehnen"
+                    "en": "Reject: correct, but not wanted",
+                    "de": "Ablehnen: stimmt, aber nicht gewollt",
+                    "ru": "Отклонить: верно, но не нужно",
+                    "pt": "Rejeitar: correto, mas não desejado",
+                    "nl": "Afwijzen: klopt, maar niet gewenst",
+                    "fr": "Refuser : correct, mais non souhaité",
+                    "it": "Rifiuta: corretto, ma non desiderato",
+                    "es": "Rechazar: correcto, pero no deseado",
+                    "pl": "Odrzuć: trafne, ale niechciane",
+                    "uk": "Відхилити: правильно, але не потрібно",
+                    "zh-cn": "拒绝：正确，但不需要"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.wrong",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject: detected wrongly",
+                    "de": "Ablehnen: falsch erkannt",
+                    "ru": "Отклонить: распознано неверно",
+                    "pt": "Rejeitar: detetado incorretamente",
+                    "nl": "Afwijzen: verkeerd herkend",
+                    "fr": "Refuser : mal détecté",
+                    "it": "Rifiuta: rilevato in modo errato",
+                    "es": "Rechazar: detectado incorrectamente",
+                    "pl": "Odrzuć: błędnie rozpoznane",
+                    "uk": "Відхилити: розпізнано неправильно",
+                    "zh-cn": "拒绝：识别错误"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.1.never",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Never suggest this device",
+                    "de": "Dieses Gerät nie vorschlagen",
+                    "ru": "Никогда не предлагать это устройство",
+                    "pt": "Nunca sugerir este dispositivo",
+                    "nl": "Dit apparaat nooit voorstellen",
+                    "fr": "Ne jamais proposer cet appareil",
+                    "it": "Non proporre mai questo dispositivo",
+                    "es": "No sugerir nunca este dispositivo",
+                    "pl": "Nigdy nie proponuj tego urządzenia",
+                    "uk": "Ніколи не пропонувати цей пристрій",
+                    "zh-cn": "永不建议此设备"
                 },
                 "type": "boolean",
                 "role": "button",
@@ -533,8 +590,65 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Reject",
-                    "de": "Ablehnen"
+                    "en": "Reject: correct, but not wanted",
+                    "de": "Ablehnen: stimmt, aber nicht gewollt",
+                    "ru": "Отклонить: верно, но не нужно",
+                    "pt": "Rejeitar: correto, mas não desejado",
+                    "nl": "Afwijzen: klopt, maar niet gewenst",
+                    "fr": "Refuser : correct, mais non souhaité",
+                    "it": "Rifiuta: corretto, ma non desiderato",
+                    "es": "Rechazar: correcto, pero no deseado",
+                    "pl": "Odrzuć: trafne, ale niechciane",
+                    "uk": "Відхилити: правильно, але не потрібно",
+                    "zh-cn": "拒绝：正确，但不需要"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.wrong",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject: detected wrongly",
+                    "de": "Ablehnen: falsch erkannt",
+                    "ru": "Отклонить: распознано неверно",
+                    "pt": "Rejeitar: detetado incorretamente",
+                    "nl": "Afwijzen: verkeerd herkend",
+                    "fr": "Refuser : mal détecté",
+                    "it": "Rifiuta: rilevato in modo errato",
+                    "es": "Rechazar: detectado incorrectamente",
+                    "pl": "Odrzuć: błędnie rozpoznane",
+                    "uk": "Відхилити: розпізнано неправильно",
+                    "zh-cn": "拒绝：识别错误"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.2.never",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Never suggest this device",
+                    "de": "Dieses Gerät nie vorschlagen",
+                    "ru": "Никогда не предлагать это устройство",
+                    "pt": "Nunca sugerir este dispositivo",
+                    "nl": "Dit apparaat nooit voorstellen",
+                    "fr": "Ne jamais proposer cet appareil",
+                    "it": "Non proporre mai questo dispositivo",
+                    "es": "No sugerir nunca este dispositivo",
+                    "pl": "Nigdy nie proponuj tego urządzenia",
+                    "uk": "Ніколи не пропонувати цей пристрій",
+                    "zh-cn": "永不建议此设备"
                 },
                 "type": "boolean",
                 "role": "button",
@@ -649,8 +763,65 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Reject",
-                    "de": "Ablehnen"
+                    "en": "Reject: correct, but not wanted",
+                    "de": "Ablehnen: stimmt, aber nicht gewollt",
+                    "ru": "Отклонить: верно, но не нужно",
+                    "pt": "Rejeitar: correto, mas não desejado",
+                    "nl": "Afwijzen: klopt, maar niet gewenst",
+                    "fr": "Refuser : correct, mais non souhaité",
+                    "it": "Rifiuta: corretto, ma non desiderato",
+                    "es": "Rechazar: correcto, pero no deseado",
+                    "pl": "Odrzuć: trafne, ale niechciane",
+                    "uk": "Відхилити: правильно, але не потрібно",
+                    "zh-cn": "拒绝：正确，但不需要"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.wrong",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject: detected wrongly",
+                    "de": "Ablehnen: falsch erkannt",
+                    "ru": "Отклонить: распознано неверно",
+                    "pt": "Rejeitar: detetado incorretamente",
+                    "nl": "Afwijzen: verkeerd herkend",
+                    "fr": "Refuser : mal détecté",
+                    "it": "Rifiuta: rilevato in modo errato",
+                    "es": "Rechazar: detectado incorrectamente",
+                    "pl": "Odrzuć: błędnie rozpoznane",
+                    "uk": "Відхилити: розпізнано неправильно",
+                    "zh-cn": "拒绝：识别错误"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.3.never",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Never suggest this device",
+                    "de": "Dieses Gerät nie vorschlagen",
+                    "ru": "Никогда не предлагать это устройство",
+                    "pt": "Nunca sugerir este dispositivo",
+                    "nl": "Dit apparaat nooit voorstellen",
+                    "fr": "Ne jamais proposer cet appareil",
+                    "it": "Non proporre mai questo dispositivo",
+                    "es": "No sugerir nunca este dispositivo",
+                    "pl": "Nigdy nie proponuj tego urządzenia",
+                    "uk": "Ніколи не пропонувати цей пристрій",
+                    "zh-cn": "永不建议此设备"
                 },
                 "type": "boolean",
                 "role": "button",
@@ -765,8 +936,65 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Reject",
-                    "de": "Ablehnen"
+                    "en": "Reject: correct, but not wanted",
+                    "de": "Ablehnen: stimmt, aber nicht gewollt",
+                    "ru": "Отклонить: верно, но не нужно",
+                    "pt": "Rejeitar: correto, mas não desejado",
+                    "nl": "Afwijzen: klopt, maar niet gewenst",
+                    "fr": "Refuser : correct, mais non souhaité",
+                    "it": "Rifiuta: corretto, ma non desiderato",
+                    "es": "Rechazar: correcto, pero no deseado",
+                    "pl": "Odrzuć: trafne, ale niechciane",
+                    "uk": "Відхилити: правильно, але не потрібно",
+                    "zh-cn": "拒绝：正确，但不需要"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.wrong",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject: detected wrongly",
+                    "de": "Ablehnen: falsch erkannt",
+                    "ru": "Отклонить: распознано неверно",
+                    "pt": "Rejeitar: detetado incorretamente",
+                    "nl": "Afwijzen: verkeerd herkend",
+                    "fr": "Refuser : mal détecté",
+                    "it": "Rifiuta: rilevato in modo errato",
+                    "es": "Rechazar: detectado incorrectamente",
+                    "pl": "Odrzuć: błędnie rozpoznane",
+                    "uk": "Відхилити: розпізнано неправильно",
+                    "zh-cn": "拒绝：识别错误"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.4.never",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Never suggest this device",
+                    "de": "Dieses Gerät nie vorschlagen",
+                    "ru": "Никогда не предлагать это устройство",
+                    "pt": "Nunca sugerir este dispositivo",
+                    "nl": "Dit apparaat nooit voorstellen",
+                    "fr": "Ne jamais proposer cet appareil",
+                    "it": "Non proporre mai questo dispositivo",
+                    "es": "No sugerir nunca este dispositivo",
+                    "pl": "Nigdy nie proponuj tego urządzenia",
+                    "uk": "Ніколи не пропонувати цей пристрій",
+                    "zh-cn": "永不建议此设备"
                 },
                 "type": "boolean",
                 "role": "button",
@@ -881,8 +1109,65 @@
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Reject",
-                    "de": "Ablehnen"
+                    "en": "Reject: correct, but not wanted",
+                    "de": "Ablehnen: stimmt, aber nicht gewollt",
+                    "ru": "Отклонить: верно, но не нужно",
+                    "pt": "Rejeitar: correto, mas não desejado",
+                    "nl": "Afwijzen: klopt, maar niet gewenst",
+                    "fr": "Refuser : correct, mais non souhaité",
+                    "it": "Rifiuta: corretto, ma non desiderato",
+                    "es": "Rechazar: correcto, pero no deseado",
+                    "pl": "Odrzuć: trafne, ale niechciane",
+                    "uk": "Відхилити: правильно, але не потрібно",
+                    "zh-cn": "拒绝：正确，但不需要"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.wrong",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Reject: detected wrongly",
+                    "de": "Ablehnen: falsch erkannt",
+                    "ru": "Отклонить: распознано неверно",
+                    "pt": "Rejeitar: detetado incorretamente",
+                    "nl": "Afwijzen: verkeerd herkend",
+                    "fr": "Refuser : mal détecté",
+                    "it": "Rifiuta: rilevato in modo errato",
+                    "es": "Rechazar: detectado incorrectamente",
+                    "pl": "Odrzuć: błędnie rozpoznane",
+                    "uk": "Відхилити: розпізнано неправильно",
+                    "zh-cn": "拒绝：识别错误"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.5.never",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Never suggest this device",
+                    "de": "Dieses Gerät nie vorschlagen",
+                    "ru": "Никогда не предлагать это устройство",
+                    "pt": "Nunca sugerir este dispositivo",
+                    "nl": "Dit apparaat nooit voorstellen",
+                    "fr": "Ne jamais proposer cet appareil",
+                    "it": "Non proporre mai questo dispositivo",
+                    "es": "No sugerir nunca este dispositivo",
+                    "pl": "Nigdy nie proponuj tego urządzenia",
+                    "uk": "Ніколи не пропонувати цей пристрій",
+                    "zh-cn": "永不建议此设备"
                 },
                 "type": "boolean",
                 "role": "button",

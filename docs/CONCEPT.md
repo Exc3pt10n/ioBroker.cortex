@@ -438,16 +438,21 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
 | 0.3.0 | Bedingung → Aktion (Hitzeschutz u. Ä.) aus Umgebungswerten | Muster, die vom Wetter abhängen |
 | danach | Cortex in SmartVis | bevorzugte Oberfläche |
 
-## Nächste Schritte (Stand 4.12.2026)
+## Nächste Schritte (Stand 7.12.2026)
 
-1. **Ablehnen mit Grund** (vereinbart, umsetzen bei der nächsten Anpassung): statt eines „Ablehnen“-Buttons
-   - **Falsch erkannt** – Fehler der Erkennung; zählt für die Qualitätsmessung
-   - **Stimmt, aber nicht gewollt** – richtig erkannt, trotzdem nicht vorschlagen (Beispiel: die Tochter schaltet das
-     Licht gern selbst ein)
-   - **Gerät nie vorschlagen** – keine Vorschläge mehr für dieses Gerät
-   Gespeichert in der Rückmeldung; Grund auch über `suggestions.feedback` (`reason`) setzbar.
-2. Mit neuen Daten des Benutzers: Folgeaktionen prüfen (Kandidaten knapp unter den Schwellen: „Licht aus, wenn
-   anderes Licht aus“ mit 4 von 5 bzw. 5 von 9 Fällen).
+1. ✅ **Ablehnen mit Grund** (umgesetzt 7.12.2026) – statt eines „Ablehnen“-Buttons drei:
+   - **Nicht gewollt** (stimmt, aber nicht gewollt; Beispiel: die Tochter schaltet das Licht gern selbst ein) – bisherige
+     Rückkehr-Regel (90 Tage, doppelte Belege, +15 Prozentpunkte; zweite Ablehnung endgültig). Standard ohne Grund.
+   - **Falsch erkannt** – Fehler der Erkennung; kommt **nie** wieder (mehr Daten machen ein falsch gedeutetes Muster
+     nicht richtig). Zählt für die Qualitätsmessung.
+   - **Gerät nie vorschlagen** – keine Vorschläge mehr für dieses Gerät (alle Arten und Richtungen).
+   Gespeichert in `feedback.json` (mit Art und Gerät); über `suggestions.feedback` mit `reason`
+   (`wrong|unwanted|never`) setzbar. Der Export enthält nur die Zählung je Art und Grund (Qualitätsmessung über viele
+   Installationen), keine Titel oder Geräte.
+   🔬 Rücknahme von „Gerät nie vorschlagen“ fehlt noch (bis dahin: Eintrag in `feedback.json` löschen).
+2. Folgeaktionen mit weiteren Daten prüfen. Stand Export 7.12. (11 Tage): die bestätigte Kette ist stabil (6 von 8
+   Fällen an 6 Tagen); keine neue über den Schwellen. Knapp darunter: „Licht aus, wenn anderes Licht aus“ (6 von 13
+   Fällen an 5 Tagen, ca. 7 Min.) – Schwellen nicht senken, weiter beobachten.
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen

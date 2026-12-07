@@ -132,12 +132,12 @@ tests.integration(path.join(__dirname, '..'), {
                     /^Switch off Test light .*every day at 21:4\d$/,
                 );
                 expect((await harness.states.getStateAsync('cortex.0.suggestions.1.reason')).val).to.match(/ of \d+ days/);
-                // … and disappears when it is rejected with the button of its slot
-                await harness.states.setStateAsync('cortex.0.suggestions.1.reject', { val: true, ack: false });
+                // … and disappears when it is rejected with a reason button of its slot
+                await harness.states.setStateAsync('cortex.0.suggestions.1.never', { val: true, ack: false });
                 await waitForState(harness, 'cortex.0.suggestions.count', v => v === 0);
                 expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.equal('');
                 const feedback = JSON.parse(fs.readFileSync(path.join(dataDir, 'feedback.json'), 'utf8'));
-                expect(Object.values(feedback)[0]).to.include({ status: 'rejected', rejections: 1 });
+                expect(Object.values(feedback)[0]).to.include({ status: 'rejected', reason: 'never', rejections: 1 });
 
                 // Names of the raw statistics are updated for existing installations
                 const raw = await harness.objects.getObjectAsync('cortex.0.stats.manualActions');

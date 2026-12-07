@@ -55,8 +55,21 @@ export interface Suggestion {
 
 export type FeedbackAction = 'accept' | 'reject' | 'snooze';
 
+/**
+ * Why a suggestion was rejected:
+ * - wrong: the pattern was detected wrongly (an error of Cortex, counts for the quality) – never returns
+ * - unwanted: detected correctly, but not wanted – may return with clearly more evidence
+ * - never: no suggestions for this device at all
+ */
+export type RejectReason = 'wrong' | 'unwanted' | 'never';
+export const REJECT_REASONS: readonly RejectReason[] = ['wrong', 'unwanted', 'never'];
+
 export interface FeedbackEntry {
     status: 'accepted' | 'rejected' | 'snoozed';
+    /** Rejected: why (entries without a reason are from before the reasons and count as unwanted) */
+    reason?: RejectReason;
+    kind?: Suggestion['kind'];
+    device?: string;
     at: number;
     /** Snoozed until */
     until?: number;
@@ -541,8 +554,12 @@ export function combine(time: Suggestion[], follow: Suggestion[]): Suggestion[] 
 
 /** Suggestions to show: no accepted ones, no snoozed ones, rejected ones only with clearly more evidence */
 export function select(candidates: Suggestion[], feedback: FeedbackStore, now: number, max = 5): Suggestion[] {
+    const excluded = excludedDevices(feedback);
     return candidates
         .filter(s => {
+            if (excluded.has(s.device)) {
+                return false;
+            }
             const entry = feedback[s.id];
             if (!entry) {
                 return true;
@@ -552,6 +569,9 @@ export function select(candidates: Suggestion[], feedback: FeedbackStore, now: n
             }
             if (entry.status === 'snoozed') {
                 return (entry.until ?? 0) <= now;
+            }
+            if (entry.reason === 'wrong' || entry.reason === 'never') {
+                return false;
             }
             const share = s.support.days / s.support.of;
             return (
@@ -569,9 +589,12 @@ export function applyFeedback(
     suggestion: Suggestion,
     action: FeedbackAction,
     now: number,
+    reason: RejectReason = 'unwanted',
 ): FeedbackStore {
     const previous = feedback[suggestion.id];
     const base = {
+        kind: suggestion.kind,
+        device: suggestion.device,
         at: now,
         days: suggestion.support.days,
         share: suggestion.support.days / suggestion.support.of,
@@ -583,6 +606,29 @@ export function applyFeedback(
             ? { ...base, status: 'accepted' }
             : action === 'snooze'
               ? { ...base, status: 'snoozed', until: now + SNOOZE_MS }
-              : { ...base, status: 'rejected', rejections: base.rejections + 1 };
+              : { ...base, status: 'rejected', reason, rejections: base.rejections + 1 };
     return { ...feedback, [suggestion.id]: entry };
+}
+
+/** Devices the user never wants suggestions for */
+export function excludedDevices(feedback: FeedbackStore): Set<string> {
+    return new Set(
+        Object.values(feedback)
+            .filter(f => f.status === 'rejected' && f.reason === 'never' && f.device)
+            .map(f => f.device!),
+    );
+}
+
+/**
+ * How the suggestions were received, per kind – the measure of their quality. "wrong" are errors of Cortex,
+ * "unwanted" and "never" are personal decisions about correct suggestions.
+ */
+export function feedbackSummary(feedback: FeedbackStore): Record<string, Record<string, number>> {
+    const summary: Record<string, Record<string, number>> = {};
+    for (const f of Object.values(feedback)) {
+        const kind = (summary[f.kind ?? 'unknown'] ??= {});
+        const key = f.status === 'rejected' ? (f.reason ?? 'unwanted') : f.status;
+        kind[key] = (kind[key] ?? 0) + 1;
+    }
+    return summary;
 }

@@ -6,6 +6,7 @@ import {
     DEFAULT_SUGGESTION_OPTIONS,
     applyFeedback,
     combine,
+    feedbackSummary,
     findTimePatterns,
     select,
     type Suggestion,
@@ -182,6 +183,35 @@ describe('select and feedback', () => {
         assert.equal(select([suggestion('x', 20, 24)], first, now + 100 * DAY).length, 1);
         const second = applyFeedback(first, suggestion('x', 20, 24), 'reject', now + 100 * DAY);
         assert.deepEqual(select([suggestion('x', 60, 61)], second, now + 400 * DAY), []);
+    });
+
+    it('rejected with a reason: detected wrongly never returns, a device never suggested hides all of its suggestions', () => {
+        const now = MONDAY;
+        const on = { ...suggestion('on', 4, 6), kind: 'follow', device: 'lamp' } as Suggestion;
+        const off = { ...suggestion('off', 4, 6), kind: 'follow', device: 'lamp' } as Suggestion;
+        const other = { ...suggestion('other', 4, 6), kind: 'time', device: 'blind' } as Suggestion;
+
+        const wrong = applyFeedback({}, on, 'reject', now, 'wrong');
+        assert.equal(wrong.on.reason, 'wrong');
+        // Even with far more evidence: the detection was wrong, not the amount of data
+        assert.deepEqual(select([{ ...on, support: { days: 60, of: 61 } }], wrong, now + 400 * DAY), []);
+        assert.deepEqual(
+            select([off, other], wrong, now + DAY).map(s => s.id),
+            ['off', 'other'],
+        );
+
+        const never = applyFeedback({}, on, 'reject', now, 'never');
+        assert.deepEqual(
+            select([on, off, other], never, now + 400 * DAY).map(s => s.id),
+            ['other'],
+        );
+
+        // Without a reason (and in entries from before the reasons): correct, but not wanted
+        const unwanted = applyFeedback({}, other, 'reject', now);
+        assert.equal(unwanted.other.reason, 'unwanted');
+
+        const all = applyFeedback(applyFeedback(wrong, other, 'accept', now), off, 'reject', now, 'never');
+        assert.deepEqual(feedbackSummary(all), { follow: { wrong: 1, never: 1 }, time: { accepted: 1 } });
     });
 });
 
