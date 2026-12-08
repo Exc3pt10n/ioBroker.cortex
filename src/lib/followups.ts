@@ -20,7 +20,10 @@ export interface FollowUpOptions {
     minDays: number;
     /** Share of the possible cases with the follow-up */
     minConfidence: number;
-    /** Share of all manual Y that followed X – X must be the main reason for Y */
+    /**
+     * Share of all manual Y that followed X – X must be a main reason for Y. Not the only one: a lamp used in the
+     * morning and in the evening may follow X only in the evening (confidence and lift guard against coincidence)
+     */
     minCoverage: number;
     lang: string;
     /** For the condition "when it is dark" (sunset to sunrise) */
@@ -32,7 +35,7 @@ export const DEFAULT_FOLLOW_UP_OPTIONS: Omit<FollowUpOptions, 'lang'> = {
     minCases: 4,
     minDays: 3,
     minConfidence: 0.6,
-    minCoverage: 0.4,
+    minCoverage: 0.25,
 };
 
 type TriggerDirection = Direction | 'opened' | 'closed' | 'motion';

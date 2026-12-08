@@ -149,6 +149,25 @@ describe('findFollowUps', () => {
         assert.deepEqual(findFollowUps(actions, sensors, lookup, dates(8), options), []);
     });
 
+    it('a lamp used morning and evening: the evening habit after another light is still a follow-up', () => {
+        const actions: Action[] = [];
+        for (let d = 0; d < 8; d++) {
+            // Mornings and at noon by hand without a trigger …
+            actions.push(act(at(d, 6, 45), living, true), act(at(d, 7, 20), living, false));
+            actions.push(act(at(d, 12, 0), living, true), act(at(d, 12, 40), living, false));
+            actions.push(act(at(d, 6, 0), bath, true), act(at(d, 6, 30), bath, false));
+            // … evenings shortly after the hall light, on 6 of 8 days
+            actions.push(act(at(d, 18, 0), hall, true), act(at(d, 23, 0), hall, false));
+            if (d % 4 !== 3) {
+                actions.push(act(at(d, 18, 3), living, true), act(at(d, 22, 0), living, false));
+            }
+        }
+        const on = findFollowUps(actions, [], lookup, dates(8), options).find(s => s.title.startsWith('Switch on Living'));
+        assert.equal(on?.trigger?.name, 'Hall light');
+        // 6 of 22 switch-ons of the lamp follow the hall light – mornings and noon are habits of their own
+        assert.deepEqual(on?.support, { days: 6, of: 8 });
+    });
+
     it('a motion sensor reporting again and again is one episode, a follow-up counts once', () => {
         const actions: Action[] = [];
         const sensors: RecordedEvent[] = [];

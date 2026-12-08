@@ -226,8 +226,8 @@ Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.
    ist in den Daten scharf (über 90 % bei Melder-Lampen, unter 30 % bei Lampen am Schalter).
 **Folgeaktionen (umgesetzt, `src/lib/followups.ts`):** „Y schalten, wenn X geschaltet wird“ (X auch Tür/Fenster).
 Gezählt nur die Fälle, in denen die Folge **möglich** war (Y noch an bzw. noch aus) – ohne diese Bedingung erreichte
-in den echten Daten kein Paar 50 %. Schwellen: ≥ 4 Fälle an ≥ 3 Tagen, ≥ 60 % der möglichen Fälle, ≥ 40 % aller
-Handgriffe an Y folgen auf X, mindestens 3-mal häufiger als zufällig; je Folge nur der beste Auslöser. Eine Folgeaktion
+in den echten Daten kein Paar 50 %. Schwellen: ≥ 4 Fälle an ≥ 3 Tagen, ≥ 60 % der möglichen Fälle, ≥ 25 % aller
+Handgriffe an Y folgen auf X (bis 8.12.: 40 %, siehe unten), mindestens 3-mal häufiger als zufällig; je Folge nur der beste Auslöser. Eine Folgeaktion
 ersetzt den Uhrzeit-Vorschlag derselben Handlung. Beim Benutzer mit 4 vollständigen Tagen noch kein Paar über den
 Schwellen (Kandidaten mit 2–3 Fällen).
 
@@ -453,6 +453,12 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
 2. Folgeaktionen mit weiteren Daten prüfen. Stand Export 7.12. (11 Tage): die bestätigte Kette ist stabil (6 von 8
    Fällen an 6 Tagen); keine neue über den Schwellen. Knapp darunter: „Licht aus, wenn anderes Licht aus“ (6 von 13
    Fällen an 5 Tagen, ca. 7 Min.) – Schwellen nicht senken, weiter beobachten.
+   Export 8.12. (12 Tage): die bestätigte Kette fiel heraus – nicht wegen schwächerer Belege (weiter 6 von 8), sondern
+   weil dieselbe Lampe auch morgens von Hand eingeschaltet wird (19 Handgriffe, die Kette erklärt die 6 am Abend =
+   32 % < 40 %). Erkenntnis: eine Lampe kann mehrere Gewohnheiten haben; die Kette muss **eine** davon erklären, nicht
+   alle. ✅ Mindestanteil an allen Handgriffen von 40 % auf **25 %** gesenkt; gegen Zufall schützen weiter ≥ 60 % der
+   möglichen Fälle und der 3-fache Lift. Neu über der Schwelle: „Licht ece888 ausschalten, wenn Licht d830d5
+   ausgeschaltet wird“ (5 von 8 Fällen an 5 Tagen, gleich danach) – Bewertung durch den Benutzer offen.
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen
