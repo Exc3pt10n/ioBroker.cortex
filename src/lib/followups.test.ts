@@ -162,7 +162,9 @@ describe('findFollowUps', () => {
                 actions.push(act(at(d, 18, 3), living, true), act(at(d, 22, 0), living, false));
             }
         }
-        const on = findFollowUps(actions, [], lookup, dates(8), options).find(s => s.title.startsWith('Switch on Living'));
+        const on = findFollowUps(actions, [], lookup, dates(8), options).find(s =>
+            s.title.startsWith('Switch on Living'),
+        );
         assert.equal(on?.trigger?.name, 'Hall light');
         // 6 of 22 switch-ons of the lamp follow the hall light – mornings and noon are habits of their own
         assert.deepEqual(on?.support, { days: 6, of: 8 });
