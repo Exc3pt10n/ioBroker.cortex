@@ -466,7 +466,7 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    möglichen Fälle und der 3-fache Lift. Neu über der Schwelle: „Licht ece888 ausschalten, wenn Licht d830d5
    ausgeschaltet wird“ (5 von 8 Fällen an 5 Tagen, gleich danach) – Bewertung durch den Benutzer offen.
    Export 10.12. (13 Tage): beim Benutzer haben 97 Hue-States (79 Taster, 16 Lampen/Dimmer, 2 Melder) über Nacht
-   neue IDs bekommen. Folge: 19.586 alte Ereignisse ohne Bedeutung, Handgriffe scheinbar verdreifacht (3.006 statt
+   neue IDs bekommen (Ursache: philips-hue entfernt für das ioBroker-Repository Umlaute aus den IDs – einmalig). Folge: 19.586 alte Ereignisse ohne Bedeutung, Handgriffe scheinbar verdreifacht (3.006 statt
    1.477). ✅ Bekannte States (siehe Datenhaltung) und Analyse nur bekannter States. Die bestätigte Kette bleibt
    (6 von 8); „ece888 aus nach d830d5 aus“ liegt mit 6 von 11 (55 %) wieder knapp unter der Schwelle.
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
