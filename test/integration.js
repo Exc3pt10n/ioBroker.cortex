@@ -75,7 +75,7 @@ tests.integration(path.join(__dirname, '..'), {
                 fs.mkdirSync(dataDir, { recursive: true });
                 // Start from an empty log: earlier local runs leave days behind that would dilute the habit
                 for (const file of fs.readdirSync(dataDir)) {
-                    if (file.endsWith('.jsonl') || file === 'feedback.json') {
+                    if (file.endsWith('.jsonl') || file === 'feedback.json' || file === 'states.json') {
                         fs.rmSync(path.join(dataDir, file), { force: true });
                     }
                 }
@@ -137,6 +137,10 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitForState(harness, 'cortex.0.suggestions.count', v => v === 0);
                 expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.equal('');
                 const feedback = JSON.parse(fs.readFileSync(path.join(dataDir, 'feedback.json'), 'utf8'));
+                // Observed states are remembered (without names), so renamed objects keep the meaning of their events
+                const known = JSON.parse(fs.readFileSync(path.join(dataDir, 'states.json'), 'utf8'));
+                expect(known[LIGHT]).to.include({ category: 'light' });
+                expect(known[LIGHT]).to.not.have.property('name');
                 expect(Object.values(feedback)[0]).to.include({ status: 'rejected', reason: 'never', rejections: 1 });
 
                 // Names of the raw statistics are updated for existing installations

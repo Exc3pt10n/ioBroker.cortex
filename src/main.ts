@@ -7,6 +7,7 @@ import { Classifier, type ClassifierOptions } from './lib/classify';
 import { findContextSources, type ContextSource } from './lib/context';
 import { ContextLog, EventLog, type ContextSample } from './lib/eventlog';
 import { buildExport } from './lib/export';
+import { mergeKnown, type KnownStates } from './lib/known';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
 import { analyse, describeManual, stateInfo } from './lib/analysis';
@@ -28,6 +29,9 @@ import {
 /** Slots for suggestions in the object tree (and in the instance settings) */
 const SUGGESTION_SLOTS = 5;
 const FEEDBACK_FILE = 'feedback.json';
+/** Every state observed so far (see known.ts) */
+const KNOWN_FILE = 'states.json';
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Write buffered events and update the statistics states */
 const FLUSH_INTERVAL_MS = 60_000;
@@ -42,6 +46,7 @@ const CONTEXT_INTERVAL_MS = 15 * 60_000;
 
 class Cortex extends utils.Adapter {
     private observed = new Map<string, ObservedState>();
+    private known: KnownStates = {};
     private classifier?: Classifier;
     private log_?: EventLog;
     private context?: ContextLog;
@@ -88,6 +93,7 @@ class Cortex extends utils.Adapter {
         });
         await this.ensureInstanceObjects();
         await this.loadFeedback();
+        await this.loadKnown();
         await this.subscribeStatesAsync('suggestions.*');
         // Devices first: the restored statistics need their names
         await this.rescan();
@@ -149,6 +155,31 @@ class Cortex extends utils.Adapter {
             this.location = { latitude, longitude };
         }
         return common?.language || 'en';
+    }
+
+    private async loadKnown(): Promise<void> {
+        try {
+            this.known = JSON.parse(
+                await readFile(join(utils.getAbsoluteInstanceDataDir(this), KNOWN_FILE), 'utf8'),
+            ) as KnownStates;
+        } catch {
+            this.known = {};
+        }
+    }
+
+    /** Remembers the observed states as long as the log may contain their events */
+    private async saveKnown(): Promise<void> {
+        const goneBefore = Object.keys(this.known).filter(id => !this.observed.has(id)).length;
+        this.known = mergeKnown(this.known, this.observed.values(), Date.now(), this.retentionDays() * DAY_MS);
+        const gone = Object.keys(this.known).length - this.observed.size;
+        if (gone > goneBefore) {
+            this.log.info(
+                `${gone} states are no longer observed (renamed or removed) – their recorded events keep their meaning`,
+            );
+        }
+        const dir = utils.getAbsoluteInstanceDataDir(this);
+        await mkdir(dir, { recursive: true });
+        await writeFile(join(dir, KNOWN_FILE), JSON.stringify(this.known), 'utf8');
     }
 
     private async loadFeedback(): Promise<void> {
@@ -307,6 +338,7 @@ class Cortex extends utils.Adapter {
             const newModes = [...modes.keys()].filter(id => !this.modes.has(id));
             this.observed = next;
             this.modes = modes;
+            await this.saveKnown();
             const wanted = new Set([...next.keys(), ...modes.keys()]);
             const removed = [...this.subscribed].filter(id => !wanted.has(id));
             const added = [...wanted].filter(id => !this.subscribed.has(id));
@@ -427,7 +459,7 @@ class Cortex extends utils.Adapter {
             for (const day of days) {
                 events.push(...(await this.log_.readDay(day)));
             }
-            const result = analyse(events, stateInfo(this.observed.values()), this.lookup);
+            const result = analyse(events, stateInfo(Object.values(this.known)), this.lookup);
             this.lastAnalysisDay = dayKey(started);
             await this.setStateAsync('analysis.lastRun', started, true);
             await this.setStateAsync('analysis.manualPerDay', result.manualPerDay, true);
@@ -544,7 +576,8 @@ class Cortex extends utils.Adapter {
         for (const day of await this.context!.days()) {
             context.push(...(await this.context!.readDay(day)));
         }
-        const text = buildExport(this.observed.values(), events, context, await this.exportSecret(), {
+        const states = Object.values(this.known).map(s => (this.observed.has(s.id) ? s : { ...s, gone: true }));
+        const text = buildExport(states, events, context, await this.exportSecret(), {
             adapterVersion: this.version,
             created: new Date().toISOString(),
             settings: this.classifierOptions(),

@@ -4,6 +4,7 @@
  */
 import type { RecordedEvent } from './classify';
 import { cleanup, type Action, type CleanupResult, type Reason, type StateInfo } from './cleanup';
+import type { StateMeta } from './known';
 import type { ObservedState } from './relevance';
 import { dayKey } from './stats';
 
@@ -53,8 +54,8 @@ export interface AnalysisResult {
 
 const MAX_RECENT = 30;
 
-/** What the cleanup needs from an observed state; states no longer observed fall back to their ID */
-export function stateInfo(states: Iterable<ObservedState>): Map<string, StateInfo> {
+/** What the cleanup needs from a known state (observed now or earlier, see known.ts) */
+export function stateInfo(states: Iterable<StateMeta>): Map<string, StateInfo> {
     const result = new Map<string, StateInfo>();
     for (const s of states) {
         result.set(s.id, {
@@ -85,7 +86,11 @@ export function analyse(
     lookup: (id: string) => ObservedState | undefined,
     now = Date.now(),
 ): AnalysisResult {
-    const result: CleanupResult = cleanup(events, states);
+    // Events of states Cortex knows nothing about (any more) cannot be classified: a button would look like a device
+    const result: CleanupResult = cleanup(
+        events.filter(e => states.has(e.id)),
+        states,
+    );
     const byDay = new Map<string, Action[]>();
     for (const action of result.actions) {
         const date = dayKey(action.start);

@@ -379,6 +379,12 @@ Die feste Obergrenze von 5 Vorschlägen erlaubt die Darstellung im Admin (jsonCo
   Umgebungswerte im Moment der Aktion (wenige KB pro Tag). Nötig, weil Jahreszeiten nur über ein Jahr vergleichbar
   sind. Die Verdichtung kann nachträglich aus den Rohdaten erzeugt werden, solange diese noch nicht gelöscht sind –
   daher die Frist.
+- **Bekannte States** (`states.json`, ✅ 10.12.2026): Rolle, Art, Kategorie, Instanz und Gerät jedes je beobachteten
+  States (ohne Namen und Räume), solange das Log seine Ereignisse enthalten kann (Aufbewahrungsdauer). Grund: IDs
+  ändern sich (Adapter bilden sie aus Gerätenamen, Neuinstallation, Umbenennen). Ohne dieses Wissen wurden alte
+  Tastendrücke als Handgriffe gezählt und alte Bewegungsmelder nicht mehr als Sensor erkannt. Die Analyse nutzt nur
+  Ereignisse bekannter States; Vorschläge nur für States, die es jetzt gibt. Ein umbenanntes Gerät beginnt beim
+  Lernen von vorn (keine Zuordnung alt → neu: nicht sicher erklärbar). Im Export als `gone` markiert.
 - Keine nativen Abhängigkeiten (kein SQLite) – problemlose Installation auf ARM
 - Analyse einmal nachts; Vorschläge bleiben tagsüber stabil
 - Größenordnung: einige tausend Ereignisse/Tag, < 1 Mio. in 60 Tagen → Analyse im Sekundenbereich, auch auf einem Pi
@@ -438,7 +444,7 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
 | 0.3.0 | Bedingung → Aktion (Hitzeschutz u. Ä.) aus Umgebungswerten | Muster, die vom Wetter abhängen |
 | danach | Cortex in SmartVis | bevorzugte Oberfläche |
 
-## Nächste Schritte (Stand 7.12.2026)
+## Nächste Schritte (Stand 10.12.2026)
 
 1. ✅ **Ablehnen mit Grund** (umgesetzt 7.12.2026) – statt eines „Ablehnen“-Buttons drei:
    - **Nicht gewollt** (stimmt, aber nicht gewollt; Beispiel: die Tochter schaltet das Licht gern selbst ein) – bisherige
@@ -459,6 +465,10 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    alle. ✅ Mindestanteil an allen Handgriffen von 40 % auf **25 %** gesenkt; gegen Zufall schützen weiter ≥ 60 % der
    möglichen Fälle und der 3-fache Lift. Neu über der Schwelle: „Licht ece888 ausschalten, wenn Licht d830d5
    ausgeschaltet wird“ (5 von 8 Fällen an 5 Tagen, gleich danach) – Bewertung durch den Benutzer offen.
+   Export 10.12. (13 Tage): beim Benutzer haben 97 Hue-States (79 Taster, 16 Lampen/Dimmer, 2 Melder) über Nacht
+   neue IDs bekommen. Folge: 19.586 alte Ereignisse ohne Bedeutung, Handgriffe scheinbar verdreifacht (3.006 statt
+   1.477). ✅ Bekannte States (siehe Datenhaltung) und Analyse nur bekannter States. Die bestätigte Kette bleibt
+   (6 von 8); „ece888 aus nach d830d5 aus“ liegt mit 6 von 11 (55 %) wieder knapp unter der Schwelle.
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen

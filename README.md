@@ -27,7 +27,7 @@ Cortex uses no cloud AI. All decisions are derived locally from what happens in 
   | `sensor` | change of a trigger | – |
 
   A device report shortly after a command only confirms it and is not counted again. Reports of the same device after a command (status channel, a blind that is still moving) and reports of other devices of the same adapter instance right after it (lamps of a group or scene) take over the origin of the command. Several changes of one adapter within a short time (scene, group) count as one action.
-- **Keeps a local event log** (one file per day in the instance data directory, 60 days by default).
+- **Keeps a local event log** (one file per day in the instance data directory, 60 days by default). It also remembers the role of every state it has observed (without names), so events keep their meaning when an object is renamed or removed.
 - **Records context values** every 15 minutes: outdoor values chosen in the settings (temperature, brightness, wind …) and, automatically, the temperature and humidity of all sensors assigned to a room (`info.contextSources`). Later versions use them to recognise actions that depend on the weather or the room climate (e.g. blinds down on hot days). Season, sun position and weekday are calculated from the time and location and are not recorded.
 - **Records presence and modes** chosen in the settings (presence, holiday, guests, alarm system) on every change. They often explain behaviour better than the time of day. They stay on your system and are **never** part of the anonymous export.
 - **Shows statistics** as states: manual/automated actions today, share of manual actions, adapters with unknown origin, the most recent actions in plain text (`stats.recentText`).

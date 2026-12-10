@@ -46,11 +46,14 @@ for (const s of header.states) {
     });
     category.set(s.key, s.category);
 }
-// In the export the anonymous key takes the place of the ID
-const events = lines
-    .slice(1)
-    .filter(l => l.type !== 'context')
+// In the export the anonymous key takes the place of the ID. Like the adapter, only events of known states count
+const all = lines.slice(1).filter(l => l.type !== 'context');
+const events = all
+    .filter(l => states.has(l.key as string))
     .map(l => ({ ...(l as unknown as RecordedEvent), id: l.key as string }));
+if (events.length < all.length) {
+    console.log(`Left out: ${all.length - events.length} events of states not in the header (renamed or removed)`);
+}
 
 const result = cleanup(events, states);
 const time = (t: number): string => new Date(t).toLocaleString('de-DE');

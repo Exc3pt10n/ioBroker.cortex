@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto';
 import type { RecordedEvent } from './classify';
 import type { ContextSample } from './eventlog';
+import type { StateMeta } from './known';
 import type { ObservedState } from './relevance';
 
 export interface ExportedState {
@@ -20,6 +21,8 @@ export interface ExportedState {
     /** Anonymous key of the device (states of one device belong together) */
     device: string;
     heating?: boolean;
+    /** No longer observed (renamed or removed); its events are still in the log */
+    gone?: boolean;
 }
 
 export type ExportedEvent = Omit<RecordedEvent, 'id'> & { key: string };
@@ -30,7 +33,7 @@ export function anonymousKey(id: string, secret: string): string {
 
 /** Builds the export as JSON lines: a header with the states, then one line per event */
 export function buildExport(
-    observed: Iterable<ObservedState>,
+    observed: Iterable<StateMeta & { gone?: boolean; name?: string; room?: string }>,
     events: RecordedEvent[],
     context: ContextSample[],
     secret: string,
@@ -44,6 +47,7 @@ export function buildExport(
         category: s.category,
         device: anonymousKey(s.device, secret),
         ...(s.heating ? { heating: true } : {}),
+        ...(s.gone ? { gone: true } : {}),
     }));
     const lines = [JSON.stringify({ type: 'header', ...meta, states })];
     for (const event of events) {
