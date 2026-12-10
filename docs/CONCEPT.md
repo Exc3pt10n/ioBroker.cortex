@@ -280,6 +280,15 @@ Regelbasiert:
 - Bedingung **„nur bei Dunkelheit“** (Sonnenstand) wird automatisch geprüft
 - Seltene Paare (z. B. nur an Sommerabenden) brauchen genug Wiederholungen (Richtwert 8–10 in einigen Wochen);
   darunter erscheinen sie als Erkenntnis, nicht als Vorschlag
+- ✅ **Beobachtungen** (10.12.2026): Folgeaktionen unter den Schwellen eines Vorschlags (≥ 40 % statt 60 % der
+  möglichen Fälle, ≥ 15 % statt 25 % aller Handgriffe; Mindestfälle, Tage und Lift wie beim Vorschlag) erscheinen im
+  Admin unter den Vorschlägen – mit Klarnamen, ohne Buttons, mit dem, was noch fehlt („jetzt 55 %, nötig 60 %“).
+  Grund: Der Benutzer konnte Kandidaten nur über anonyme Kürzel aus dem Export bewerten. Abgelehnte oder für das
+  Gerät ausgeschlossene erscheinen nicht.
+- ✅ **Automation erweitern** (10.12.2026): Schaltet meist (≥ 50 % der Fälle) eine Automation den Auslöser, lautet der
+  Vorschlag „Automation erweitern: …“ mit dem sendenden Adapter (bei Skripten, z. B. javascript). Anlass: die erste
+  bestätigte Kette („Kinderzimmer an nach Küchenregal an“) – das Küchenregal schaltet das Skript des Benutzers, die
+  Folgeaktion gehört in dieses Skript.
 
 ### 3a. Bedingung → Aktion (nach 0.2)
 
@@ -469,6 +478,9 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    neue IDs bekommen (Ursache: philips-hue entfernt für das ioBroker-Repository Umlaute aus den IDs – einmalig). Folge: 19.586 alte Ereignisse ohne Bedeutung, Handgriffe scheinbar verdreifacht (3.006 statt
    1.477). ✅ Bekannte States (siehe Datenhaltung) und Analyse nur bekannter States. Die bestätigte Kette bleibt
    (6 von 8); „ece888 aus nach d830d5 aus“ liegt mit 6 von 11 (55 %) wieder knapp unter der Schwelle.
+   Zuordnung durch den Benutzer: b79bd4 = Leuchte Kinderzimmer, d830d5 = Leuchte Schlafzimmer, ece888 = Leuchte
+   Ankleidezimmer, 8d2b52 = Licht Küchenregal (geschaltet vom Skript `Licht_Ambiente`). Daraus: Beobachtungen und
+   „Automation erweitern“ (siehe Baustein 3).
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen

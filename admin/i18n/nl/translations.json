@@ -62,5 +62,7 @@
     "Suggestion 4": "Suggestie 4",
     "Suggestion 5": "Suggestie 5",
     "Suggestions at a time of day": "Suggesties op een tijdstip",
-    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Standaard uit: een tijdstip is vaak alleen een vervanging voor een gebeurtenis (opstaan, naar bed gaan). Suggesties die op een gebeurtenis volgen passen beter."
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Standaard uit: een tijdstip is vaak alleen een vervanging voor een gebeurtenis (opstaan, naar bed gaan). Suggesties die op een gebeurtenis volgen passen beter.",
+    "Observations": "Observaties",
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Wat Cortex in de gaten houdt: vervolgacties die nog niet duidelijk genoeg zijn voor een voorstel. Alleen ter informatie – ze worden vanzelf een voorstel als het bewijs groeit."
 }

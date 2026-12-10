@@ -25,6 +25,11 @@ export interface FollowUpOptions {
      * morning and in the evening may follow X only in the evening (confidence and lift guard against coincidence)
      */
     minCoverage: number;
+    /**
+     * Observations: thresholds for candidates that are not yet a suggestion (shown without buttons, so the user sees
+     * what Cortex is watching). Omit for suggestions only.
+     */
+    observe?: { minConfidence: number; minCoverage: number };
     lang: string;
     /** For the condition "when it is dark" (sunset to sunrise) */
     location?: { latitude: number; longitude: number };
@@ -36,7 +41,11 @@ export const DEFAULT_FOLLOW_UP_OPTIONS: Omit<FollowUpOptions, 'lang'> = {
     minDays: 3,
     minConfidence: 0.6,
     minCoverage: 0.25,
+    observe: { minConfidence: 0.4, minCoverage: 0.15 },
 };
+
+/** Share of the cases in which an automation switched the trigger, from which the automation should be extended */
+const AUTOMATED_TRIGGER = 0.5;
 
 type TriggerDirection = Direction | 'opened' | 'closed' | 'motion';
 
@@ -47,6 +56,25 @@ interface Occurrence {
     state: ObservedState;
     manual: boolean;
     sensor: boolean;
+    /** Switched by an automation; by: the sending adapter of a script */
+    automated: boolean;
+    by?: string;
+}
+
+interface Evaluation {
+    possible: number;
+    delays: number[];
+    days: Set<string>;
+    /** Trigger cases switched by an automation */
+    automated: Occurrence[];
+}
+
+function mostCommon(values: string[]): string | undefined {
+    const counts = new Map<string, number>();
+    for (const v of values) {
+        counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
 const IGNORED_REASONS = new Set(['heating', 'regulator', 'background']);
@@ -80,6 +108,21 @@ const TEXTS = {
             })[dir],
         dark: ' und es dunkel ist',
         darkReason: ' Nur bei Dunkelheit – tagsüber nicht.',
+        extend: (title: string) => `Automation erweitern: ${title}`,
+        automatedReason: (trigger: string, past: string, by?: string) =>
+            ` ${trigger} wird meist von einer Automation${by ? ` (${by})` : ''} ${past || 'geschaltet'} – am einfachsten ergänzt du dort die Folgeaktion.`,
+        observation: (
+            confidence: number,
+            minConfidence: number,
+            coverage: number,
+            minCoverage: number,
+            follow: string,
+        ) =>
+            ` Noch kein Vorschlag: ${
+                confidence < minConfidence
+                    ? `dafür braucht es ${minConfidence} % der Fälle (jetzt ${confidence} %)`
+                    : `dafür muss es ${minCoverage} % aller Handgriffe an ${follow} erklären (jetzt ${coverage} %)`
+            }.`,
         still: { on: 'noch aus', off: 'noch an', open: 'noch zu', close: 'noch offen' },
         delay: (seconds: number) => (seconds < 60 ? 'gleich' : `etwa ${Math.round(seconds / 60)} Min.`),
         title: (follow: string, verb: string, trigger: string, when: string) =>
@@ -121,6 +164,21 @@ const TEXTS = {
             })[dir],
         dark: ' and it is dark',
         darkReason: ' Only when it is dark – not during the day.',
+        extend: (title: string) => `Extend an automation: ${title}`,
+        automatedReason: (trigger: string, past: string, by?: string) =>
+            ` ${trigger} is mostly ${past || 'switched'} by an automation${by ? ` (${by})` : ''} – the easiest way is to add the follow-up there.`,
+        observation: (
+            confidence: number,
+            minConfidence: number,
+            coverage: number,
+            minCoverage: number,
+            follow: string,
+        ) =>
+            ` Not a suggestion yet: ${
+                confidence < minConfidence
+                    ? `it needs ${minConfidence} % of the cases (now ${confidence} %)`
+                    : `it needs to explain ${minCoverage} % of all actions on ${follow} (now ${coverage} %)`
+            }.`,
         still: { on: 'still off', off: 'still on', open: 'still closed', close: 'still open' },
         delay: (seconds: number) => (seconds < 60 ? 'right' : `about ${Math.round(seconds / 60)} min`),
         title: (follow: string, verb: string, trigger: string, when: string) =>
@@ -190,6 +248,8 @@ export function findFollowUps(
             state,
             manual: action.verdict === 'manual' && !sensorControlled.has(state.device),
             sensor: false,
+            automated: action.verdict === 'automated',
+            by: action.reason === 'script' ? action.events[0].s || undefined : undefined,
         });
     }
     for (const e of sensorEvents) {
@@ -205,10 +265,19 @@ export function findFollowUps(
                 state,
                 manual: false,
                 sensor: true,
+                automated: false,
             });
         } else if (state.category === 'motion' && e.v === true) {
             // Motion as trigger: someone walks into the hall and then switches the living room light
-            occurrences.push({ t: e.t, device: state.device, dir: 'motion', state, manual: false, sensor: true });
+            occurrences.push({
+                t: e.t,
+                device: state.device,
+                dir: 'motion',
+                state,
+                manual: false,
+                sensor: true,
+                automated: false,
+            });
         }
     }
     occurrences.sort((a, b) => a.t - b.t);
@@ -281,12 +350,11 @@ export function findFollowUps(
         const triggers = byKey.get(key(trigger)) ?? [];
         const candidates = followsByKey.get(key(follow)) ?? [];
         const wanted = !isOn(follow.dir);
-        const evaluate = (
-            include: (t: number) => boolean,
-        ): { possible: number; delays: number[]; days: Set<string> } => {
+        const evaluate = (include: (t: number) => boolean): Evaluation => {
             let possible = 0;
             const delays: number[] = [];
             const days = new Set<string>();
+            const automated: Occurrence[] = [];
             const used = new Set<Occurrence>();
             let episodeEnd = -Infinity;
             for (const tr of triggers) {
@@ -297,6 +365,9 @@ export function findFollowUps(
                     continue;
                 }
                 possible++;
+                if (tr.automated) {
+                    automated.push(tr);
+                }
                 // Every follow-up counts only once
                 const hit = candidates.find(f => f.t > tr.t && f.t - tr.t <= window && !used.has(f));
                 if (hit) {
@@ -305,9 +376,10 @@ export function findFollowUps(
                     days.add(localDate(hit.t));
                 }
             }
-            return { possible, delays, days };
+            return { possible, delays, days, automated };
         };
-        const passes = (r: { possible: number; delays: number[]; days: Set<string> }): boolean => {
+        const strict = { minConfidence: options.minConfidence, minCoverage: options.minCoverage };
+        const passes = (r: Evaluation, level: { minConfidence: number; minCoverage: number }): boolean => {
             const confidence = r.possible ? r.delays.length / r.possible : 0;
             const coverage = r.delays.length / (followCount.get(key(follow)) ?? 1);
             // Coincidence check: how likely is Y within the window after any moment?
@@ -315,24 +387,38 @@ export function findFollowUps(
             return (
                 r.delays.length >= options.minCases &&
                 r.days.size >= options.minDays &&
-                confidence >= options.minConfidence &&
-                coverage >= options.minCoverage &&
+                confidence >= level.minConfidence &&
+                coverage >= level.minCoverage &&
                 confidence >= 3 * baseline
             );
         };
-        let result = evaluate(() => true);
+        const levels = options.observe ? [strict, options.observe] : [strict];
+        let result: Evaluation | undefined;
         let dark = false;
+        let observation = false;
+        const all = evaluate(() => true);
         // Switching on a light: does it only happen in the dark? Then that is the condition.
+        let inDark: Evaluation | undefined;
         if (isOn(follow.dir) && follow.state.category !== 'blind' && options.location) {
-            const inDark = evaluate(isDark);
             const inLight = evaluate(x => !isDark(x));
             const lightConfidence = inLight.possible ? inLight.delays.length / inLight.possible : 0;
-            if (passes(inDark) && inLight.possible >= 2 && lightConfidence <= 0.3) {
-                result = inDark;
-                dark = true;
+            if (inLight.possible >= 2 && lightConfidence <= 0.3) {
+                inDark = evaluate(isDark);
             }
         }
-        if (!passes(result)) {
+        for (const [index, level] of levels.entries()) {
+            if (inDark && passes(inDark, level)) {
+                result = inDark;
+                dark = true;
+            } else if (passes(all, level)) {
+                result = all;
+            }
+            if (result) {
+                observation = index > 0;
+                break;
+            }
+        }
+        if (!result) {
             continue;
         }
         const { possible, delays, days } = result;
@@ -344,6 +430,10 @@ export function findFollowUps(
         const followName = nameOf(follow.state);
         const triggerName = nameOf(trigger.state);
         const dir = follow.dir as Direction;
+        // The trigger is mostly switched by an automation: the follow-up belongs into that automation
+        const automated = result.automated.length / possible >= AUTOMATED_TRIGGER;
+        const by = automated ? mostCommon(result.automated.map(o => o.by).filter((b): b is string => !!b)) : undefined;
+        const title = t.title(followName, t.verb[dir], triggerName, t.trigger[trigger.dir]) + (dark ? t.dark : '');
         const suggestion: Suggestion & { score: number } = {
             id: createHash('sha256')
                 .update(`follow|${key(trigger)}|${key(follow)}${dark ? '|dark' : ''}`)
@@ -363,12 +453,15 @@ export function findFollowUps(
                 name: triggerName,
                 direction: trigger.dir,
                 sensor: trigger.sensor,
+                ...(automated ? { automated: true } : {}),
+                ...(by ? { by } : {}),
             },
             delaySeconds: Math.round(delay),
             ...(dark ? { condition: 'dark' as const } : {}),
             support: { days: cases, of: possible },
             savingsPerWeek,
-            title: t.title(followName, t.verb[dir], triggerName, t.trigger[trigger.dir]) + (dark ? t.dark : ''),
+            ...(observation ? { observation: true } : {}),
+            title: automated ? t.extend(title) : title,
             reason:
                 t.reason(
                     followName,
@@ -380,12 +473,24 @@ export function findFollowUps(
                     t.past[dir],
                     t.still[dir],
                     savingsPerWeek,
-                ) + (dark ? t.darkReason : ''),
+                ) +
+                (dark ? t.darkReason : '') +
+                (automated ? t.automatedReason(triggerName, t.past[trigger.dir as Direction] ?? '', by) : '') +
+                (observation
+                    ? t.observation(
+                          Math.round(confidence * 100),
+                          Math.round(options.minConfidence * 100),
+                          Math.round(coverage * 100),
+                          Math.round(options.minCoverage * 100),
+                          followName,
+                      )
+                    : ''),
             score: confidence * coverage,
         };
-        // One trigger per follow-up: the one that explains it best
+        // One trigger per follow-up: the one that explains it best; a suggestion before an observation
         const current = best.get(key(follow));
-        if (!current || suggestion.score > current.score) {
+        const rank = (x: Suggestion & { score: number }): number => (x.observation ? 0 : 10) + x.score;
+        if (!current || rank(suggestion) > rank(current)) {
             best.set(key(follow), suggestion);
         }
     }

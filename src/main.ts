@@ -17,6 +17,7 @@ import {
     REJECT_REASONS,
     applyFeedback,
     combine,
+    excludedDevices,
     feedbackSummary,
     findTimePatterns,
     select,
@@ -56,6 +57,7 @@ class Cortex extends utils.Adapter {
     private feedback: FeedbackStore = {};
     /** All suggestions of the last analysis and the ones shown in the slots */
     private candidates: Suggestion[] = [];
+    private observations: Suggestion[] = [];
     private shown: Suggestion[] = [];
     private completeDays = 0;
     private lastAnalysisDay = '';
@@ -209,6 +211,17 @@ class Cortex extends utils.Adapter {
             await this.setStateAsync(`suggestions.${slot}.id`, s?.id ?? '', true);
         }
         await this.setStateAsync('suggestions.json', JSON.stringify(this.shown), true);
+        // Observations: what Cortex is watching, below the thresholds of a suggestion – without feedback buttons
+        const excluded = excludedDevices(this.feedback);
+        const observations = this.observations
+            .filter(o => !excluded.has(o.device) && !this.feedback[o.id])
+            .slice(0, SUGGESTION_SLOTS);
+        await this.setStateAsync(
+            'suggestions.observations',
+            observations.map(o => `${o.title}\n${o.reason}`).join('\n\n'),
+            true,
+        );
+        await this.setStateAsync('suggestions.observationsJson', JSON.stringify(observations), true);
         await this.setStateAsync('suggestions.count', this.shown.length, true);
         const accepted = Object.entries(this.feedback)
             .filter(([, f]) => f.status === 'accepted')
@@ -472,6 +485,12 @@ class Cortex extends utils.Adapter {
                 result.recentManual.slice(0, 15).map(describeManual).join('\n'),
                 true,
             );
+            const follows = findFollowUps(result.actions, result.sensorEvents, this.lookup, result.completeDates, {
+                ...DEFAULT_FOLLOW_UP_OPTIONS,
+                lang: this.lang,
+                location: this.location,
+            });
+            this.observations = follows.filter(s => s.observation);
             // Times of day are optional: they are often only a stand-in for an event (getting up, going to bed)
             this.candidates = combine(
                 this.config.timeSuggestions
@@ -481,11 +500,7 @@ class Cortex extends utils.Adapter {
                           location: this.location,
                       })
                     : [],
-                findFollowUps(result.actions, result.sensorEvents, this.lookup, result.completeDates, {
-                    ...DEFAULT_FOLLOW_UP_OPTIONS,
-                    lang: this.lang,
-                    location: this.location,
-                }),
+                follows.filter(s => !s.observation),
             );
             this.completeDays = result.completeDates.length;
             await this.updateSuggestions(this.completeDays);

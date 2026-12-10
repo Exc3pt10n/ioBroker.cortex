@@ -312,6 +312,38 @@
             "native": {}
         },
         {
+            "_id": "suggestions.observations",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Observations: candidates below the thresholds of a suggestion",
+                    "de": "Beobachtungen: Kandidaten unter den Schwellen eines Vorschlags"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.observationsJson",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Observations (JSON)",
+                    "de": "Beobachtungen (JSON)"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false,
+                "def": "[]"
+            },
+            "native": {}
+        },
+        {
             "_id": "suggestions.feedback",
             "type": "state",
             "common": {

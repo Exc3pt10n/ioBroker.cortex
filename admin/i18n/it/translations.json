@@ -62,5 +62,7 @@
     "Suggestion 4": "Suggerimento 4",
     "Suggestion 5": "Suggerimento 5",
     "Suggestions at a time of day": "Suggerimenti a un orario",
-    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Disattivato per impostazione predefinita: un orario è spesso solo un sostituto di un evento (alzarsi, andare a letto). I suggerimenti che seguono un evento sono più adatti."
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Disattivato per impostazione predefinita: un orario è spesso solo un sostituto di un evento (alzarsi, andare a letto). I suggerimenti che seguono un evento sono più adatti.",
+    "Observations": "Osservazioni",
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Cosa sta osservando Cortex: azioni successive non ancora abbastanza chiare per un suggerimento. Solo a titolo informativo – diventano da sole un suggerimento quando le prove aumentano."
 }

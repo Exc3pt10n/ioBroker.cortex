@@ -526,6 +526,34 @@
                     "md": 4,
                     "lg": 2,
                     "xl": 2
+                },
+                "_observationsHeader": {
+                    "type": "header",
+                    "text": "Observations",
+                    "size": 4,
+                    "newLine": true
+                },
+                "_observationsHelp": {
+                    "type": "staticText",
+                    "text": "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_observations": {
+                    "type": "state",
+                    "oid": "suggestions.observations",
+                    "control": "text",
+                    "label": "Observations",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },

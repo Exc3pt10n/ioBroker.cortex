@@ -62,5 +62,7 @@
     "Suggestion 4": "Propozycja 4",
     "Suggestion 5": "Propozycja 5",
     "Suggestions at a time of day": "Propozycje o określonej godzinie",
-    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Domyślnie wyłączone: godzina jest często tylko zastępstwem zdarzenia (wstawanie, kładzenie się spać). Propozycje następujące po zdarzeniu pasują lepiej."
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Domyślnie wyłączone: godzina jest często tylko zastępstwem zdarzenia (wstawanie, kładzenie się spać). Propozycje następujące po zdarzeniu pasują lepiej.",
+    "Observations": "Obserwacje",
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Co obserwuje Cortex: czynności następcze, które nie są jeszcze wystarczająco wyraźne na propozycję. Tylko informacyjnie – same staną się propozycją, gdy przybędzie dowodów."
 }

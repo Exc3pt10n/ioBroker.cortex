@@ -62,5 +62,7 @@
     "Suggestion 4": "Предложение 4",
     "Suggestion 5": "Предложение 5",
     "Suggestions at a time of day": "Предложения по времени суток",
-    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "По умолчанию выключено: время суток часто лишь заменяет событие (подъём, отход ко сну). Предложения, следующие за событием, подходят лучше."
+    "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "По умолчанию выключено: время суток часто лишь заменяет событие (подъём, отход ко сну). Предложения, следующие за событием, подходят лучше.",
+    "Observations": "Наблюдения",
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Что сейчас наблюдает Cortex: последующие действия, которые ещё недостаточно однозначны для предложения. Только для информации – они сами станут предложением, когда данных станет больше."
 }

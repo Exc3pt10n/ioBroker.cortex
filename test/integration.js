@@ -137,6 +137,8 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitForState(harness, 'cortex.0.suggestions.count', v => v === 0);
                 expect((await harness.states.getStateAsync('cortex.0.suggestions.1.title')).val).to.equal('');
                 const feedback = JSON.parse(fs.readFileSync(path.join(dataDir, 'feedback.json'), 'utf8'));
+                // Observations are written (here none: the test pattern is a time of day)
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.observationsJson')).val).to.equal('[]');
                 // Observed states are remembered (without names), so renamed objects keep the meaning of their events
                 const known = JSON.parse(fs.readFileSync(path.join(dataDir, 'states.json'), 'utf8'));
                 expect(known[LIGHT]).to.include({ category: 'light' });

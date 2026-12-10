@@ -39,6 +39,9 @@ export interface Suggestion {
         name: string;
         direction: Direction | 'opened' | 'closed' | 'motion';
         sensor: boolean;
+        /** Mostly switched by an automation (by: sending adapter of a script): extend that automation */
+        automated?: boolean;
+        by?: string;
     };
     delaySeconds?: number;
     /** Follow-ups: only when it is dark (sunset to sunrise) */
@@ -51,6 +54,8 @@ export interface Suggestion {
     savingsPerWeek: number;
     title: string;
     reason: string;
+    /** Below the thresholds of a suggestion: shown for information only */
+    observation?: boolean;
 }
 
 export type FeedbackAction = 'accept' | 'reject' | 'snooze';

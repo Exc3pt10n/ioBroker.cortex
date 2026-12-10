@@ -145,8 +145,11 @@ describe('findFollowUps', () => {
         assert.equal(s.condition, 'dark');
         assert.equal(s.title, 'Switch on Living room light when Hall motion detects motion and it is dark');
         assert.match(s.reason, /right after motion at Hall motion in 7 of 7 cases .* Only when it is dark/);
-        // Without the location the daytime cases count against it: no suggestion
-        assert.deepEqual(findFollowUps(actions, sensors, lookup, dates(8), options), []);
+        // Without the location the daytime cases count against it: no suggestion, only an observation
+        const [without, ...more] = findFollowUps(actions, sensors, lookup, dates(8), options);
+        assert.equal(more.length, 0);
+        assert.equal(without.observation, true);
+        assert.match(without.reason, /Not a suggestion yet: it needs 60 % of the cases \(now 50 %\)\.$/);
     });
 
     it('a lamp used morning and evening: the evening habit after another light is still a follow-up', () => {
@@ -168,6 +171,37 @@ describe('findFollowUps', () => {
         assert.equal(on?.trigger?.name, 'Hall light');
         // 6 of 22 switch-ons of the lamp follow the hall light – mornings and noon are habits of their own
         assert.deepEqual(on?.support, { days: 6, of: 8 });
+    });
+
+    it('observations: a candidate below the thresholds is marked and says what is missing', () => {
+        const actions: Action[] = [];
+        for (let d = 0; d < 10; d++) {
+            actions.push(act(at(d, 22, 0), hall, false));
+            // Bathroom light still on every evening, switched off after the hall light on 5 of 10 evenings
+            actions.push(act(at(d, 21, 0), bath, true), act(d % 2 ? at(d, 23, 30) : at(d, 22, 2), bath, false));
+        }
+        const [s, ...rest] = findFollowUps(actions, [], lookup, dates(10), options);
+        assert.equal(rest.length, 0);
+        assert.equal(s.observation, true);
+        assert.deepEqual(s.support, { days: 5, of: 10 });
+        assert.match(s.reason, /now 50 %/);
+        // Without observations: nothing
+        assert.deepEqual(findFollowUps(actions, [], lookup, dates(10), { ...options, observe: undefined }), []);
+    });
+
+    it('a trigger switched by a script: extend that automation', () => {
+        const actions: Action[] = [];
+        for (let d = 0; d < 6; d++) {
+            const shelf = act(at(d, 17, 0), hall, true, 'automated');
+            shelf.reason = 'script';
+            shelf.events[0].s = 'javascript';
+            actions.push(shelf, act(at(d, 23, 0), hall, false));
+            actions.push(act(at(d, 17, 4), living, true), act(at(d, 22, 0), living, false));
+        }
+        const on = findFollowUps(actions, [], lookup, dates(6), options).find(x => x.direction === 'on')!;
+        assert.equal(on.title, 'Extend an automation: Switch on Living room light when Hall light is switched on');
+        assert.deepEqual(on.trigger && [on.trigger.automated, on.trigger.by], [true, 'javascript']);
+        assert.match(on.reason, /Hall light is mostly switched on by an automation \(javascript\) – the easiest way/);
     });
 
     it('a motion sensor reporting again and again is one episode, a follow-up counts once', () => {
