@@ -289,6 +289,11 @@ Regelbasiert:
   Vorschlag „Automation erweitern: …“ mit dem sendenden Adapter (bei Skripten, z. B. javascript). Anlass: die erste
   bestätigte Kette („Kinderzimmer an nach Küchenregal an“) – das Küchenregal schaltet das Skript des Benutzers, die
   Folgeaktion gehört in dieses Skript.
+- ✅ **Rückmeldung zu Folgeaktionen gilt für die Handlung, nicht für den Auslöser** (19.12.2026): Lampen, die
+  zusammen geschaltet werden, wechseln sich als bester Auslöser ab (Export 19.12.: „e5223d aus“ mal nach 5edaba, mal
+  nach 7cd22b) – jeder Auslöser ergab eine neue ID, ein abgelehnter Vorschlag wäre am nächsten Tag mit anderem
+  Auslöser zurückgekommen. „Nicht gewollt“ heißt „ich schalte das selbst“. Abgleich über Gerät und Richtung
+  (`direction` in `feedback.json`; ältere Einträge ohne Richtung gelten nur für ihre ID).
 
 ### 3a. Bedingung → Aktion (nach 0.2)
 
@@ -453,7 +458,7 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
 | 0.3.0 | Bedingung → Aktion (Hitzeschutz u. Ä.) aus Umgebungswerten | Muster, die vom Wetter abhängen |
 | danach | Cortex in SmartVis | bevorzugte Oberfläche |
 
-## Nächste Schritte (Stand 10.12.2026)
+## Nächste Schritte (Stand 19.12.2026)
 
 1. ✅ **Ablehnen mit Grund** (umgesetzt 7.12.2026) – statt eines „Ablehnen“-Buttons drei:
    - **Nicht gewollt** (stimmt, aber nicht gewollt; Beispiel: die Tochter schaltet das Licht gern selbst ein) – bisherige
@@ -481,6 +486,10 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    Zuordnung durch den Benutzer: b79bd4 = Leuchte Kinderzimmer, d830d5 = Leuchte Schlafzimmer, ece888 = Leuchte
    Ankleidezimmer, 8d2b52 = Licht Küchenregal (geschaltet vom Skript `Licht_Ambiente`). Daraus: Beobachtungen und
    „Automation erweitern“ (siehe Baustein 3).
+   Export 19.12. (22 Tage): ein Vorschlag im Analysefenster („e5223d aus nach 5edaba bzw. 7cd22b aus“, 9 von 12–13),
+   vom Benutzer vermutlich abgelehnt. Fehler gefunden: der erste Tag **jedes** Analysefensters galt als unvollständig
+   (nur der erste Tag der Aufzeichnung ist es), und der Status „Ich lerne seit N Tagen“ zählte nur das Fenster – er
+   blieb dadurch für immer bei 12 Tagen und „erst ab Tag 14“. ✅ Behoben.
 3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen
