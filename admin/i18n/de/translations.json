@@ -64,5 +64,9 @@
     "Suggestions at a time of day": "Vorschläge zu Uhrzeiten",
     "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Standardmäßig aus: Eine Uhrzeit ist oft nur ein Stellvertreter für ein Ereignis (Aufstehen, Zubettgehen). Vorschläge, die einem Ereignis folgen, passen besser.",
     "Observations": "Beobachtungen",
-    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Was Cortex gerade beobachtet: Folgeaktionen, die für einen Vorschlag noch nicht eindeutig genug sind. Nur zur Information – sie werden von selbst zum Vorschlag, wenn die Belege zunehmen."
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Was Cortex gerade beobachtet: Folgeaktionen, die für einen Vorschlag noch nicht eindeutig genug sind. Nur zur Information – sie werden von selbst zum Vorschlag, wenn die Belege zunehmen.",
+    "Never suggested": "Nie vorgeschlagen",
+    "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.": "Geräte, bei denen du „Gerät nie vorschlagen“ gewählt hast. „Wieder vorschlagen“ erlaubt Cortex, sie wieder vorzuschlagen.",
+    "Device": "Gerät",
+    "Suggest again": "Wieder vorschlagen"
 }

@@ -64,5 +64,9 @@
     "Suggestions at a time of day": "Sugerencias a una hora del día",
     "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Desactivado por defecto: una hora del día suele ser solo un sustituto de un evento (levantarse, acostarse). Las sugerencias que siguen a un evento encajan mejor.",
     "Observations": "Observaciones",
-    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Lo que Cortex está observando: acciones posteriores que aún no son lo bastante claras para una sugerencia. Solo informativo: se convierten por sí solas en sugerencia cuando aumentan las pruebas."
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Lo que Cortex está observando: acciones posteriores que aún no son lo bastante claras para una sugerencia. Solo informativo: se convierten por sí solas en sugerencia cuando aumentan las pruebas.",
+    "Never suggested": "Nunca sugerido",
+    "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.": "Dispositivos para los que elegiste \"Nunca este dispositivo\". \"Volver a sugerir\" permite que Cortex los vuelva a sugerir.",
+    "Device": "Dispositivo",
+    "Suggest again": "Volver a sugerir"
 }

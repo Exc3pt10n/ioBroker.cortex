@@ -64,5 +64,9 @@
     "Suggestions at a time of day": "按时间的建议",
     "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "默认关闭：时间往往只是事件（起床、睡觉）的替代。紧随事件的建议更合适。",
     "Observations": "观察",
-    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Cortex 正在观察的内容：尚不足以形成建议的后续操作。仅供参考——当证据增加时，它们会自动成为建议。"
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Cortex 正在观察的内容：尚不足以形成建议的后续操作。仅供参考——当证据增加时，它们会自动成为建议。",
+    "Never suggested": "从不建议",
+    "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.": "您选择了“永不此设备”的设备。“重新建议”允许 Cortex 再次建议它们。",
+    "Device": "设备",
+    "Suggest again": "重新建议"
 }

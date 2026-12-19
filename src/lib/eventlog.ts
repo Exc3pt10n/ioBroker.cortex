@@ -120,3 +120,10 @@ export class ContextLog extends JsonlLog<ContextSample> {
         super(dir, 'context');
     }
 }
+
+/** Long-term data: one condensed line per day ("2026-11-27.summary.jsonl", see summary.ts) */
+export class SummaryLog<T extends { t: number }> extends JsonlLog<T> {
+    public constructor(dir: string) {
+        super(dir, 'summary');
+    }
+}

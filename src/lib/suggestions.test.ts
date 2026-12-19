@@ -4,7 +4,9 @@ import type { ObservedState } from './relevance';
 import { sunTimes } from './sun';
 import {
     DEFAULT_SUGGESTION_OPTIONS,
+    allowDevice,
     applyFeedback,
+    excludedList,
     combine,
     feedbackSummary,
     findTimePatterns,
@@ -212,6 +214,31 @@ describe('select and feedback', () => {
 
         const all = applyFeedback(applyFeedback(wrong, other, 'accept', now), off, 'reject', now, 'never');
         assert.deepEqual(feedbackSummary(all), { follow: { wrong: 1, never: 1 }, time: { accepted: 1 } });
+    });
+});
+
+describe('devices that are never suggested', () => {
+    it('are listed with their name and can be suggested again; other feedback on them stays', () => {
+        const now = MONDAY;
+        const lamp = { id: 'a', kind: 'follow', device: 'lamp', direction: 'on', name: 'Floor lamp' } as Suggestion;
+        const s = (x: Partial<Suggestion>): Suggestion => ({
+            ...lamp,
+            support: { days: 6, of: 8 },
+            title: 'Switch on Floor lamp …',
+            ...x,
+        });
+        let feedback = applyFeedback({}, s({}), 'reject', now, 'never');
+        feedback = applyFeedback(feedback, s({ id: 'b', direction: 'off' }), 'reject', now, 'wrong');
+        assert.deepEqual(excludedList(feedback), [{ device: 'lamp', name: 'Floor lamp', at: now }]);
+        assert.deepEqual(select([s({}), s({ id: 'c', direction: 'off' })], feedback, now + DAY), []);
+
+        const allowed = allowDevice(feedback, 'lamp');
+        assert.deepEqual(excludedList(allowed), []);
+        // The suggestion returns at once; the wrong one stays rejected
+        assert.deepEqual(
+            select([s({}), s({ id: 'b', direction: 'off' })], allowed, now + DAY).map(x => x.id),
+            ['a'],
+        );
     });
 });
 

@@ -344,12 +344,294 @@
             "native": {}
         },
         {
+            "_id": "suggestions.excluded",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Devices that are never suggested",
+                    "de": "Geräte, die nie vorgeschlagen werden"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excludedJson",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Devices that are never suggested (JSON); suggest again: feedback {\"device\": \"…\", \"action\": \"allow\"}",
+                    "de": "Geräte, die nie vorgeschlagen werden (JSON); wieder vorschlagen: Rückmeldung {\"device\": \"…\", \"action\": \"allow\"}"
+                },
+                "type": "string",
+                "role": "json",
+                "read": true,
+                "write": false,
+                "def": "[]"
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.1",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Excluded device 1",
+                    "de": "Ausgeschlossenes Gerät 1"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.1.name",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Device",
+                    "de": "Gerät"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.1.allow",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggest again",
+                    "de": "Wieder vorschlagen",
+                    "ru": "Снова предлагать",
+                    "pt": "Sugerir novamente",
+                    "nl": "Weer voorstellen",
+                    "fr": "Proposer à nouveau",
+                    "it": "Proponi di nuovo",
+                    "es": "Volver a sugerir",
+                    "pl": "Proponuj ponownie",
+                    "uk": "Знову пропонувати",
+                    "zh-cn": "重新建议"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.2",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Excluded device 2",
+                    "de": "Ausgeschlossenes Gerät 2"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.2.name",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Device",
+                    "de": "Gerät"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.2.allow",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggest again",
+                    "de": "Wieder vorschlagen",
+                    "ru": "Снова предлагать",
+                    "pt": "Sugerir novamente",
+                    "nl": "Weer voorstellen",
+                    "fr": "Proposer à nouveau",
+                    "it": "Proponi di nuovo",
+                    "es": "Volver a sugerir",
+                    "pl": "Proponuj ponownie",
+                    "uk": "Знову пропонувати",
+                    "zh-cn": "重新建议"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.3",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Excluded device 3",
+                    "de": "Ausgeschlossenes Gerät 3"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.3.name",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Device",
+                    "de": "Gerät"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.3.allow",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggest again",
+                    "de": "Wieder vorschlagen",
+                    "ru": "Снова предлагать",
+                    "pt": "Sugerir novamente",
+                    "nl": "Weer voorstellen",
+                    "fr": "Proposer à nouveau",
+                    "it": "Proponi di nuovo",
+                    "es": "Volver a sugerir",
+                    "pl": "Proponuj ponownie",
+                    "uk": "Знову пропонувати",
+                    "zh-cn": "重新建议"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.4",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Excluded device 4",
+                    "de": "Ausgeschlossenes Gerät 4"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.4.name",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Device",
+                    "de": "Gerät"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.4.allow",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggest again",
+                    "de": "Wieder vorschlagen",
+                    "ru": "Снова предлагать",
+                    "pt": "Sugerir novamente",
+                    "nl": "Weer voorstellen",
+                    "fr": "Proposer à nouveau",
+                    "it": "Proponi di nuovo",
+                    "es": "Volver a sugerir",
+                    "pl": "Proponuj ponownie",
+                    "uk": "Знову пропонувати",
+                    "zh-cn": "重新建议"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.5",
+            "type": "channel",
+            "common": {
+                "name": {
+                    "en": "Excluded device 5",
+                    "de": "Ausgeschlossenes Gerät 5"
+                }
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.5.name",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Device",
+                    "de": "Gerät"
+                },
+                "type": "string",
+                "role": "text",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
+            "_id": "suggestions.excluded.5.allow",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Suggest again",
+                    "de": "Wieder vorschlagen",
+                    "ru": "Снова предлагать",
+                    "pt": "Sugerir novamente",
+                    "nl": "Weer voorstellen",
+                    "fr": "Proposer à nouveau",
+                    "it": "Proponi di nuovo",
+                    "es": "Volver a sugerir",
+                    "pl": "Proponuj ponownie",
+                    "uk": "Знову пропонувати",
+                    "zh-cn": "重新建议"
+                },
+                "type": "boolean",
+                "role": "button",
+                "read": false,
+                "write": true
+            },
+            "native": {}
+        },
+        {
             "_id": "suggestions.feedback",
             "type": "state",
             "common": {
                 "name": {
-                    "en": "Feedback: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"}",
-                    "de": "Rückmeldung: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"}"
+                    "en": "Feedback: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"} or {\"device\": \"…\", \"action\": \"allow\"}",
+                    "de": "Rückmeldung: {\"id\": \"…\", \"action\": \"accept|reject|snooze\", \"reason\": \"wrong|unwanted|never\"} oder {\"device\": \"…\", \"action\": \"allow\"}"
                 },
                 "type": "string",
                 "role": "json",

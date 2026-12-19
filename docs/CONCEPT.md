@@ -388,11 +388,17 @@ Die feste Obergrenze von 5 Vorschlägen erlaubt die Darstellung im Admin (jsonCo
 
 - Eigenes Ereignis-Log: tägliche JSONL-Dateien im Instanz-Datenverzeichnis, rollierend (Standard 60 Tage)
 - Umgebungswerte: eigenes Log je Tag (`<datum>.context.jsonl`), Stichprobe alle 15 Minuten
-- **Langzeitdaten** (✅ entschieden, ⏰ bis spätestens Ende Januar 2027 umsetzen): Rohdaten bleiben 60 Tage;
+- **Langzeitdaten** (✅ entschieden, ✅ umgesetzt 19.12.2026): Rohdaten bleiben 60 Tage;
   zusätzlich verdichtete Daten für mindestens 2 Jahre – je Tag und Aktion: Zeitpunkte, Anzahl, Werte und die
   Umgebungswerte im Moment der Aktion (wenige KB pro Tag). Nötig, weil Jahreszeiten nur über ein Jahr vergleichbar
   sind. Die Verdichtung kann nachträglich aus den Rohdaten erzeugt werden, solange diese noch nicht gelöscht sind –
   daher die Frist.
+  Umsetzung: je Tag eine Zeile `<datum>.summary.jsonl` (`src/lib/summary.ts`), geschrieben beim nächtlichen
+  Analyselauf aus den bereinigten Aktionen: manuelle Aktionen (Zeit, State, Gerät, Kategorie, Wert, Grund, Anzahl
+  States), automatische je Grund gezählt, Außenwerte stündlich (letzter Wert der Stunde), Modi mit Wert um Mitternacht
+  und Änderungen, Spanne (min/max/Mittel) jedes Kontextwerts. Die Werte im Moment einer Aktion ergeben sich aus den
+  Stundenwerten und Modusänderungen – erst je Aktion gespeichert waren es 25 KB/Tag, so 14 KB (mit echten IDs etwas
+  mehr). Aufbewahrung ca. 3 Jahre (Vergleich mit den beiden Vorjahren), ≈ 15–20 MB. Raumwerte nur als Tagesspanne.
 - **Bekannte States** (`states.json`, ✅ 10.12.2026): Rolle, Art, Kategorie, Instanz und Gerät jedes je beobachteten
   States (ohne Namen und Räume), solange das Log seine Ereignisse enthalten kann (Aufbewahrungsdauer). Grund: IDs
   ändern sich (Adapter bilden sie aus Gerätenamen, Neuinstallation, Umbenennen). Ohne dieses Wissen wurden alte
@@ -469,7 +475,8 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    Gespeichert in `feedback.json` (mit Art und Gerät); über `suggestions.feedback` mit `reason`
    (`wrong|unwanted|never`) setzbar. Der Export enthält nur die Zählung je Art und Grund (Qualitätsmessung über viele
    Installationen), keine Titel oder Geräte.
-   🔬 Rücknahme von „Gerät nie vorschlagen“ fehlt noch (bis dahin: Eintrag in `feedback.json` löschen).
+   ✅ Rücknahme (19.12.2026): ausgeschlossene Geräte stehen im Admin unter den Vorschlägen (bis 5, neueste zuerst)
+   mit „Wieder vorschlagen“; für Skripte `{"device": "…", "action": "allow"}` und die Liste `suggestions.excludedJson`.
 2. Folgeaktionen mit weiteren Daten prüfen. Stand Export 7.12. (11 Tage): die bestätigte Kette ist stabil (6 von 8
    Fällen an 6 Tagen); keine neue über den Schwellen. Knapp darunter: „Licht aus, wenn anderes Licht aus“ (6 von 13
    Fällen an 5 Tagen, ca. 7 Min.) – Schwellen nicht senken, weiter beobachten.
@@ -490,7 +497,9 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    vom Benutzer vermutlich abgelehnt. Fehler gefunden: der erste Tag **jedes** Analysefensters galt als unvollständig
    (nur der erste Tag der Aufzeichnung ist es), und der Status „Ich lerne seit N Tagen“ zählte nur das Fenster – er
    blieb dadurch für immer bei 12 Tagen und „erst ab Tag 14“. ✅ Behoben.
-3. Danach: Langzeitdaten (Frist Ende Januar), Umsetzen per Klick (0.2), Beta-Tester.
+3. ✅ Langzeitdaten (19.12.2026, siehe Datenhaltung): Fehlende Tage werden beim nächsten Analyselauf aus den Rohdaten
+   nachgeholt – beim Benutzer alle seit 27.11. (Rohdaten bis 26.1. vorhanden).
+4. Danach: Umsetzen per Klick (0.2), Beta-Tester.
 
 ## Offene Fragen
 

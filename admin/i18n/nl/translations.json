@@ -64,5 +64,9 @@
     "Suggestions at a time of day": "Suggesties op een tijdstip",
     "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Standaard uit: een tijdstip is vaak alleen een vervanging voor een gebeurtenis (opstaan, naar bed gaan). Suggesties die op een gebeurtenis volgen passen beter.",
     "Observations": "Observaties",
-    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Wat Cortex in de gaten houdt: vervolgacties die nog niet duidelijk genoeg zijn voor een voorstel. Alleen ter informatie – ze worden vanzelf een voorstel als het bewijs groeit."
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "Wat Cortex in de gaten houdt: vervolgacties die nog niet duidelijk genoeg zijn voor een voorstel. Alleen ter informatie – ze worden vanzelf een voorstel als het bewijs groeit.",
+    "Never suggested": "Nooit voorgesteld",
+    "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.": "Apparaten waarvoor je \"Nooit dit apparaat\" hebt gekozen. \"Weer voorstellen\" laat Cortex ze weer voorstellen.",
+    "Device": "Apparaat",
+    "Suggest again": "Weer voorstellen"
 }

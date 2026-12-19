@@ -5,19 +5,23 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Classifier, type ClassifierOptions } from './lib/classify';
 import { findContextSources, type ContextSource } from './lib/context';
-import { ContextLog, EventLog, type ContextSample } from './lib/eventlog';
+import { ContextLog, EventLog, SummaryLog, type ContextSample } from './lib/eventlog';
 import { buildExport } from './lib/export';
 import { mergeKnown, type KnownStates } from './lib/known';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
 import { analyse, describeManual, stateInfo } from './lib/analysis';
+import type { Action } from './lib/cleanup';
+import { summarizeDay, type DayRecord } from './lib/summary';
 import { DEFAULT_FOLLOW_UP_OPTIONS, findFollowUps } from './lib/followups';
 import {
     DEFAULT_SUGGESTION_OPTIONS,
     REJECT_REASONS,
     applyFeedback,
     combine,
+    allowDevice,
     excludedDevices,
+    excludedList,
     feedbackFor,
     feedbackSummary,
     findTimePatterns,
@@ -34,6 +38,8 @@ const FEEDBACK_FILE = 'feedback.json';
 /** Every state observed so far (see known.ts) */
 const KNOWN_FILE = 'states.json';
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Long-term data: condensed days are kept about 3 years (seasons compared with the two years before) */
+const SUMMARY_KEEP_DAYS = 3 * 366;
 
 /** Write buffered events and update the statistics states */
 const FLUSH_INTERVAL_MS = 60_000;
@@ -52,6 +58,7 @@ class Cortex extends utils.Adapter {
     private classifier?: Classifier;
     private log_?: EventLog;
     private context?: ContextLog;
+    private summaries?: SummaryLog<DayRecord>;
     private lastContextSample = 0;
     private analysing = false;
     private location?: { latitude: number; longitude: number };
@@ -59,6 +66,7 @@ class Cortex extends utils.Adapter {
     /** All suggestions of the last analysis and the ones shown in the slots */
     private candidates: Suggestion[] = [];
     private observations: Suggestion[] = [];
+    private excluded: { device: string; name: string; at: number }[] = [];
     private shown: Suggestion[] = [];
     private completeDays = 0;
     private recordedDays = 0;
@@ -88,6 +96,7 @@ class Cortex extends utils.Adapter {
         this.classifier = new Classifier(this.classifierOptions());
         this.log_ = new EventLog(utils.getAbsoluteInstanceDataDir(this));
         this.context = new ContextLog(utils.getAbsoluteInstanceDataDir(this));
+        this.summaries = new SummaryLog(utils.getAbsoluteInstanceDataDir(this));
 
         // Meta object for the file storage of the instance (anonymous export)
         await this.setForeignObjectNotExistsAsync(this.namespace, {
@@ -224,6 +233,15 @@ class Cortex extends utils.Adapter {
             true,
         );
         await this.setStateAsync('suggestions.observationsJson', JSON.stringify(observations), true);
+        // Devices that are never suggested – each slot with a button to suggest it again
+        this.excluded = excludedList(this.feedback).map(e => ({
+            ...e,
+            name: [...this.observed.values()].find(o => o.device === e.device)?.name ?? e.name,
+        }));
+        for (let slot = 1; slot <= SUGGESTION_SLOTS; slot++) {
+            await this.setStateAsync(`suggestions.excluded.${slot}.name`, this.excluded[slot - 1]?.name ?? '', true);
+        }
+        await this.setStateAsync('suggestions.excludedJson', JSON.stringify(this.excluded), true);
         await this.setStateAsync('suggestions.count', this.shown.length, true);
         const accepted = Object.entries(this.feedback)
             .filter(([, f]) => f.status === 'accepted')
@@ -256,6 +274,12 @@ class Cortex extends utils.Adapter {
         let suggestion: Suggestion | undefined;
         let action: FeedbackAction | undefined;
         let reason: RejectReason = 'unwanted';
+        const excludedSlot = /^suggestions\.excluded\.(\d)\.allow$/.exec(relative);
+        if (excludedSlot && state.val) {
+            await this.setStateAsync(relative, false, true);
+            await this.allow(this.excluded[Number(excludedSlot[1]) - 1]?.device);
+            return;
+        }
         const slot = /^suggestions\.(\d)\.(accept|reject|wrong|never|snooze)$/.exec(relative);
         if (slot && state.val) {
             suggestion = this.shown[Number(slot[1]) - 1];
@@ -269,7 +293,17 @@ class Cortex extends utils.Adapter {
             await this.setStateAsync(relative, false, true);
         } else if (relative === 'suggestions.feedback' && typeof state.val === 'string') {
             try {
-                const command = JSON.parse(state.val) as { id?: string; action?: string; reason?: string };
+                const command = JSON.parse(state.val) as {
+                    id?: string;
+                    action?: string;
+                    reason?: string;
+                    device?: string;
+                };
+                if (command.action === 'allow') {
+                    await this.setStateAsync(relative, state.val, true);
+                    await this.allow(command.device);
+                    return;
+                }
                 suggestion = this.shown.find(s => s.id === command.id);
                 if (['accept', 'reject', 'snooze'].includes(command.action ?? '')) {
                     action = command.action as FeedbackAction;
@@ -293,6 +327,59 @@ class Cortex extends utils.Adapter {
         this.feedback = applyFeedback(this.feedback, suggestion, action, Date.now(), reason);
         await this.saveFeedback();
         this.log.info(`Suggestion "${suggestion.title}": ${action}${action === 'reject' ? ` (${reason})` : ''}`);
+        await this.updateSuggestions(this.completeDays);
+    }
+
+    /**
+     * Condenses every complete recorded day that is not condensed yet (long-term data). Normally that is yesterday,
+     * from the actions of the analysis; days outside the analysis window (first run, adapter stopped for a while) are
+     * condensed from a cleanup of all recorded days – before the raw log is deleted.
+     */
+    private async writeSummaries(recorded: string[], window: string[], actions: Action[], now: number): Promise<void> {
+        if (!this.summaries || !this.log_ || !this.context) {
+            return;
+        }
+        try {
+            const today = dayKey(now);
+            const done = new Set(await this.summaries.days());
+            const missing = recorded.filter(d => d !== today && !done.has(d));
+            if (missing.length) {
+                const info = stateInfo(Object.values(this.known));
+                let source = actions;
+                if (missing.some(d => !window.includes(d))) {
+                    const events = [];
+                    for (const day of recorded) {
+                        events.push(...(await this.log_.readDay(day)));
+                    }
+                    source = analyse(events, info, this.lookup, now, recorded[0]).actions;
+                }
+                for (const date of missing) {
+                    const [y, m, d] = date.split('-').map(Number);
+                    const context = [
+                        ...(await this.context.readDay(dayKey(new Date(y, m - 1, d - 1).getTime()))),
+                        ...(await this.context.readDay(date)),
+                    ];
+                    this.summaries.append(summarizeDay(date, source, context, info, date === recorded[0]));
+                }
+                await this.summaries.flush();
+                this.log.info(`Long-term data: condensed ${missing.length} day(s)`);
+            }
+            await this.summaries.cleanup(SUMMARY_KEEP_DAYS, now);
+        } catch (e) {
+            this.log.warn(`Condensing the long-term data failed: ${(e as Error).message}`);
+        }
+    }
+
+    /** Suggest a device again that the user excluded with "never suggest this device" */
+    private async allow(device: string | undefined): Promise<void> {
+        const entry = this.excluded.find(e => e.device === device);
+        if (!device || !entry) {
+            this.log.warn(`Device "${device ?? ''}" is not excluded from suggestions`);
+            return;
+        }
+        this.feedback = allowDevice(this.feedback, device);
+        await this.saveFeedback();
+        this.log.info(`Device "${entry.name}" may be suggested again`);
         await this.updateSuggestions(this.completeDays);
     }
 
@@ -478,6 +565,7 @@ class Cortex extends utils.Adapter {
             const result = analyse(events, stateInfo(Object.values(this.known)), this.lookup, started, recorded[0]);
             // Learning since: all complete days of the recording, not only those in the analysis window
             this.recordedDays = recorded.filter(d => d !== recorded[0] && d !== dayKey(started)).length;
+            await this.writeSummaries(recorded, days, result.actions, started);
             this.lastAnalysisDay = dayKey(started);
             await this.setStateAsync('analysis.lastRun', started, true);
             await this.setStateAsync('analysis.manualPerDay', result.manualPerDay, true);

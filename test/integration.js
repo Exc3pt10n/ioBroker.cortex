@@ -144,6 +144,18 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(known[LIGHT]).to.include({ category: 'light' });
                 expect(known[LIGHT]).to.not.have.property('name');
                 expect(Object.values(feedback)[0]).to.include({ status: 'rejected', reason: 'never', rejections: 1 });
+                // The device is listed as never suggested; "Suggest again" brings the suggestion back
+                await waitForState(harness, 'cortex.0.suggestions.excluded.1.name', v => typeof v === 'string' && v !== '');
+                await harness.states.setStateAsync('cortex.0.suggestions.excluded.1.allow', { val: true, ack: false });
+                await waitForState(harness, 'cortex.0.suggestions.count', v => v === 1);
+                expect((await harness.states.getStateAsync('cortex.0.suggestions.excluded.1.name')).val).to.equal('');
+
+                // Long-term data: every complete recorded day is condensed
+                const condensed = fs.readdirSync(dataDir).filter(f => f.endsWith('.summary.jsonl'));
+                expect(condensed.length).to.be.at.least(6);
+                const day = JSON.parse(fs.readFileSync(path.join(dataDir, condensed[1]), 'utf8'));
+                expect(day.manual.length).to.equal(1);
+                expect(day.manual[0]).to.include({ id: LIGHT, v: false });
 
                 // Names of the raw statistics are updated for existing installations
                 const raw = await harness.objects.getObjectAsync('cortex.0.stats.manualActions');

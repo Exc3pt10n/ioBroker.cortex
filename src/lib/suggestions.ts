@@ -76,6 +76,8 @@ export interface FeedbackEntry {
     kind?: Suggestion['kind'];
     device?: string;
     direction?: Direction;
+    /** Name of the device (to show the devices that are never suggested) */
+    name?: string;
     at: number;
     /** Snoozed until */
     until?: number;
@@ -602,6 +604,7 @@ export function applyFeedback(
         kind: suggestion.kind,
         device: suggestion.device,
         direction: suggestion.direction,
+        name: suggestion.name,
         at: now,
         days: suggestion.support.days,
         share: suggestion.support.days / suggestion.support.of,
@@ -646,6 +649,29 @@ export function excludedDevices(feedback: FeedbackStore): Set<string> {
         Object.values(feedback)
             .filter(f => f.status === 'rejected' && f.reason === 'never' && f.device)
             .map(f => f.device!),
+    );
+}
+
+/** Devices that are never suggested, newest first, with the name stored with the feedback */
+export function excludedList(feedback: FeedbackStore): { device: string; name: string; at: number }[] {
+    const latest = new Map<string, { device: string; name: string; at: number }>();
+    for (const f of Object.values(feedback)) {
+        if (f.status === 'rejected' && f.reason === 'never' && f.device) {
+            const current = latest.get(f.device);
+            if (!current || f.at > current.at) {
+                latest.set(f.device, { device: f.device, name: f.name ?? f.title, at: f.at });
+            }
+        }
+    }
+    return [...latest.values()].sort((a, b) => b.at - a.at);
+}
+
+/** Suggest a device again: removes "never suggest this device"; other feedback on it stays */
+export function allowDevice(feedback: FeedbackStore, device: string): FeedbackStore {
+    return Object.fromEntries(
+        Object.entries(feedback).filter(
+            ([, f]) => !(f.status === 'rejected' && f.reason === 'never' && f.device === device),
+        ),
     );
 }
 

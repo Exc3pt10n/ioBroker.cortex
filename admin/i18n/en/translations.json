@@ -64,5 +64,9 @@
     "Suggestions at a time of day": "Suggestions at a time of day",
     "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.": "Off by default: a time of day is often only a stand-in for an event (getting up, going to bed). Suggestions that follow an event fit better.",
     "Observations": "Observations",
-    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows."
+    "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.": "What Cortex is watching: follow-ups that are not yet clear enough for a suggestion. Information only – they become a suggestion by themselves when the evidence grows.",
+    "Never suggested": "Never suggested",
+    "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.": "Devices for which you chose \"Never this device\". \"Suggest again\" lets Cortex suggest them again.",
+    "Device": "Device",
+    "Suggest again": "Suggest again"
 }
