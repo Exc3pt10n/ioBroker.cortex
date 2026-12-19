@@ -18,6 +18,7 @@ import {
     applyFeedback,
     combine,
     excludedDevices,
+    feedbackFor,
     feedbackSummary,
     findTimePatterns,
     select,
@@ -60,6 +61,7 @@ class Cortex extends utils.Adapter {
     private observations: Suggestion[] = [];
     private shown: Suggestion[] = [];
     private completeDays = 0;
+    private recordedDays = 0;
     private lastAnalysisDay = '';
     private analysisTimer?: ioBroker.Timeout;
     private contextSources: ContextSource[] = [];
@@ -214,7 +216,7 @@ class Cortex extends utils.Adapter {
         // Observations: what Cortex is watching, below the thresholds of a suggestion – without feedback buttons
         const excluded = excludedDevices(this.feedback);
         const observations = this.observations
-            .filter(o => !excluded.has(o.device) && !this.feedback[o.id])
+            .filter(o => !excluded.has(o.device) && !feedbackFor(o, this.feedback))
             .slice(0, SUGGESTION_SLOTS);
         await this.setStateAsync(
             'suggestions.observations',
@@ -237,10 +239,10 @@ class Cortex extends utils.Adapter {
                 ? `${this.shown.length} Vorschl${this.shown.length === 1 ? 'ag' : 'äge'} aus ${completeDays} Tagen`
                 : `${this.shown.length} suggestion${this.shown.length === 1 ? '' : 's'} from ${completeDays} days`;
         }
-        if (completeDays < 14) {
+        if (this.recordedDays < 14) {
             return de
-                ? `Ich lerne seit ${completeDays} Tagen. Erste Vorschläge ca. ab Tag 14.`
-                : `Learning for ${completeDays} days. First suggestions from about day 14.`;
+                ? `Ich lerne seit ${this.recordedDays} Tagen. Erste Vorschläge ca. ab Tag 14.`
+                : `Learning for ${this.recordedDays} days. First suggestions from about day 14.`;
         }
         return de ? 'Zurzeit kein neuer Vorschlag.' : 'No new suggestion at the moment.';
     }
@@ -467,12 +469,15 @@ class Cortex extends utils.Adapter {
         const started = Date.now();
         try {
             await this.log_.flush();
-            const days = (await this.log_.days()).slice(-this.analysisDays());
+            const recorded = await this.log_.days();
+            const days = recorded.slice(-this.analysisDays());
             const events = [];
             for (const day of days) {
                 events.push(...(await this.log_.readDay(day)));
             }
-            const result = analyse(events, stateInfo(Object.values(this.known)), this.lookup);
+            const result = analyse(events, stateInfo(Object.values(this.known)), this.lookup, started, recorded[0]);
+            // Learning since: all complete days of the recording, not only those in the analysis window
+            this.recordedDays = recorded.filter(d => d !== recorded[0] && d !== dayKey(started)).length;
             this.lastAnalysisDay = dayKey(started);
             await this.setStateAsync('analysis.lastRun', started, true);
             await this.setStateAsync('analysis.manualPerDay', result.manualPerDay, true);

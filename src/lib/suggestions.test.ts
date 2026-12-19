@@ -187,8 +187,8 @@ describe('select and feedback', () => {
 
     it('rejected with a reason: detected wrongly never returns, a device never suggested hides all of its suggestions', () => {
         const now = MONDAY;
-        const on = { ...suggestion('on', 4, 6), kind: 'follow', device: 'lamp' } as Suggestion;
-        const off = { ...suggestion('off', 4, 6), kind: 'follow', device: 'lamp' } as Suggestion;
+        const on = { ...suggestion('on', 4, 6), kind: 'follow', device: 'lamp', direction: 'on' } as Suggestion;
+        const off = { ...suggestion('off', 4, 6), kind: 'follow', device: 'lamp', direction: 'off' } as Suggestion;
         const other = { ...suggestion('other', 4, 6), kind: 'time', device: 'blind' } as Suggestion;
 
         const wrong = applyFeedback({}, on, 'reject', now, 'wrong');
@@ -212,6 +212,35 @@ describe('select and feedback', () => {
 
         const all = applyFeedback(applyFeedback(wrong, other, 'accept', now), off, 'reject', now, 'never');
         assert.deepEqual(feedbackSummary(all), { follow: { wrong: 1, never: 1 }, time: { accepted: 1 } });
+    });
+});
+
+describe('feedback on follow-ups', () => {
+    const follow = (id: string, trigger: string): Suggestion =>
+        ({
+            id,
+            kind: 'follow',
+            device: 'dressing',
+            direction: 'off',
+            trigger: { device: trigger },
+            support: { days: 9, of: 12 },
+            title: id,
+            savingsPerWeek: 5,
+        }) as Suggestion;
+
+    it('applies to the action, whatever the trigger: lamps switched together take turns as the best trigger', () => {
+        const now = MONDAY;
+        const rejected = applyFeedback({}, follow('a', 'bedroom'), 'reject', now);
+        assert.deepEqual(select([follow('b', 'bedroom-dimmer')], rejected, now + DAY), []);
+        // The other direction and other devices are not affected
+        const on = { ...follow('c', 'bedroom'), direction: 'on' } as Suggestion;
+        assert.deepEqual(
+            select([on], rejected, now + DAY).map(s => s.id),
+            ['c'],
+        );
+        // A second rejection with another trigger is the second one: final
+        const second = applyFeedback(rejected, follow('b', 'bedroom-dimmer'), 'reject', now + 100 * DAY);
+        assert.equal(second.b.rejections, 2);
     });
 });
 

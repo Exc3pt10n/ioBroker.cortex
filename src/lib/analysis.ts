@@ -85,6 +85,7 @@ export function analyse(
     states: Map<string, StateInfo>,
     lookup: (id: string) => ObservedState | undefined,
     now = Date.now(),
+    firstDay?: string,
 ): AnalysisResult {
     // Events of states Cortex knows nothing about (any more) cannot be classified: a button would look like a device
     const result: CleanupResult = cleanup(
@@ -103,9 +104,11 @@ export function analyse(
     }
     const days = [...byDay.keys()].sort().map(date => summarizeDay(date, byDay.get(date)!));
 
-    // Averages over complete days only: today is still running, and the first day usually started in the middle
+    // Averages over complete days only: today is still running, and the first day of the recording usually started
+    // in the middle (firstDay; without it the first day of the events). The first day of a later window is complete.
     const today = dayKey(now);
-    const complete = days.filter(d => d.date !== today).slice(days[0]?.date === today ? 0 : 1);
+    const partial = firstDay ?? days[0]?.date;
+    const complete = days.filter(d => d.date !== today && d.date !== partial);
     const lastWeek = complete.slice(-7);
     const manual = lastWeek.reduce((sum, d) => sum + d.manual, 0);
     const automated = lastWeek.reduce((sum, d) => sum + d.automated, 0);

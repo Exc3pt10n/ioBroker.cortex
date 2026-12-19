@@ -69,6 +69,16 @@ describe('analyse', () => {
         );
     });
 
+    it('the first day of a later analysis window is complete – only the first day of the recording is not', () => {
+        const events = [0, 1, 2, 3].map(day => e(at(day, 7, 0), 'hue.0.lamp.on', true, 'device'));
+        const dates = (r: ReturnType<typeof analyse>): number => r.completeDates.length;
+        // The recording started two days before the window: day 0 is complete, day 3 (today) is not
+        const window = analyse(events, stateInfo(observed), lookup, at(3, 23, 0), '2026-11-29');
+        assert.equal(dates(window), 3);
+        // Without the start of the recording the first day counts as partial
+        assert.equal(dates(analyse(events, stateInfo(observed), lookup, at(3, 23, 0))), 2);
+    });
+
     it('handles no data', () => {
         const result = analyse([], new Map(), lookup);
         assert.deepEqual(result.days, []);

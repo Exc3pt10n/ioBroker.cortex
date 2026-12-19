@@ -75,6 +75,7 @@ export interface FeedbackEntry {
     reason?: RejectReason;
     kind?: Suggestion['kind'];
     device?: string;
+    direction?: Direction;
     at: number;
     /** Snoozed until */
     until?: number;
@@ -565,7 +566,7 @@ export function select(candidates: Suggestion[], feedback: FeedbackStore, now: n
             if (excluded.has(s.device)) {
                 return false;
             }
-            const entry = feedback[s.id];
+            const entry = feedbackFor(s, feedback);
             if (!entry) {
                 return true;
             }
@@ -596,10 +597,11 @@ export function applyFeedback(
     now: number,
     reason: RejectReason = 'unwanted',
 ): FeedbackStore {
-    const previous = feedback[suggestion.id];
+    const previous = feedbackFor(suggestion, feedback);
     const base = {
         kind: suggestion.kind,
         device: suggestion.device,
+        direction: suggestion.direction,
         at: now,
         days: suggestion.support.days,
         share: suggestion.support.days / suggestion.support.of,
@@ -613,6 +615,29 @@ export function applyFeedback(
               ? { ...base, status: 'snoozed', until: now + SNOOZE_MS }
               : { ...base, status: 'rejected', reason, rejections: base.rejections + 1 };
     return { ...feedback, [suggestion.id]: entry };
+}
+
+/**
+ * The user's feedback on a suggestion. For a follow-up it applies to the action, whatever the trigger: lamps that are
+ * switched together take turns as the best trigger, and "not wanted" means "I want to switch it myself".
+ */
+export function feedbackFor(suggestion: Suggestion, feedback: FeedbackStore): FeedbackEntry | undefined {
+    const own = feedback[suggestion.id];
+    if (own || suggestion.kind !== 'follow') {
+        return own;
+    }
+    let latest: FeedbackEntry | undefined;
+    for (const entry of Object.values(feedback)) {
+        if (
+            entry.kind === 'follow' &&
+            entry.device === suggestion.device &&
+            entry.direction === suggestion.direction &&
+            (!latest || entry.at > latest.at)
+        ) {
+            latest = entry;
+        }
+    }
+    return latest;
 }
 
 /** Devices the user never wants suggestions for */
