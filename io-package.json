@@ -344,6 +344,22 @@
             "native": {}
         },
         {
+            "_id": "suggestions.observationsHtml",
+            "type": "state",
+            "common": {
+                "name": {
+                    "en": "Observations (HTML for the admin)",
+                    "de": "Beobachtungen (HTML für den Admin)"
+                },
+                "type": "string",
+                "role": "html",
+                "read": true,
+                "write": false,
+                "def": ""
+            },
+            "native": {}
+        },
+        {
             "_id": "suggestions.excluded",
             "type": "channel",
             "common": {

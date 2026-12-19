@@ -31,31 +31,42 @@
                     "type": "header",
                     "text": "Suggestion 1",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1Title": {
                     "type": "state",
                     "oid": "suggestions.1.title",
                     "control": "text",
-                    "label": "Suggestion",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "size": "large",
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1Reason": {
                     "type": "state",
                     "oid": "suggestions.1.reason",
                     "control": "text",
-                    "label": "Reason",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1accept": {
                     "type": "state",
@@ -69,7 +80,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1reject": {
                     "type": "state",
@@ -83,7 +98,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1wrong": {
                     "type": "state",
@@ -97,7 +116,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1never": {
                     "type": "state",
@@ -111,7 +134,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s1snooze": {
                     "type": "state",
@@ -125,37 +152,52 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.1.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2Header": {
                     "type": "header",
                     "text": "Suggestion 2",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2Title": {
                     "type": "state",
                     "oid": "suggestions.2.title",
                     "control": "text",
-                    "label": "Suggestion",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "size": "large",
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2Reason": {
                     "type": "state",
                     "oid": "suggestions.2.reason",
                     "control": "text",
-                    "label": "Reason",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2accept": {
                     "type": "state",
@@ -169,7 +211,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2reject": {
                     "type": "state",
@@ -183,7 +229,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2wrong": {
                     "type": "state",
@@ -197,7 +247,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2never": {
                     "type": "state",
@@ -211,7 +265,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s2snooze": {
                     "type": "state",
@@ -225,37 +283,52 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.2.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3Header": {
                     "type": "header",
                     "text": "Suggestion 3",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3Title": {
                     "type": "state",
                     "oid": "suggestions.3.title",
                     "control": "text",
-                    "label": "Suggestion",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "size": "large",
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3Reason": {
                     "type": "state",
                     "oid": "suggestions.3.reason",
                     "control": "text",
-                    "label": "Reason",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3accept": {
                     "type": "state",
@@ -269,7 +342,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3reject": {
                     "type": "state",
@@ -283,7 +360,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3wrong": {
                     "type": "state",
@@ -297,7 +378,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3never": {
                     "type": "state",
@@ -311,7 +396,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s3snooze": {
                     "type": "state",
@@ -325,37 +414,52 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.3.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4Header": {
                     "type": "header",
                     "text": "Suggestion 4",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4Title": {
                     "type": "state",
                     "oid": "suggestions.4.title",
                     "control": "text",
-                    "label": "Suggestion",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "size": "large",
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4Reason": {
                     "type": "state",
                     "oid": "suggestions.4.reason",
                     "control": "text",
-                    "label": "Reason",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4accept": {
                     "type": "state",
@@ -369,7 +473,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4reject": {
                     "type": "state",
@@ -383,7 +491,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4wrong": {
                     "type": "state",
@@ -397,7 +509,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4never": {
                     "type": "state",
@@ -411,7 +527,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s4snooze": {
                     "type": "state",
@@ -425,37 +545,52 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.4.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5Header": {
                     "type": "header",
                     "text": "Suggestion 5",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5Title": {
                     "type": "state",
                     "oid": "suggestions.5.title",
                     "control": "text",
-                    "label": "Suggestion",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "size": "large",
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5Reason": {
                     "type": "state",
                     "oid": "suggestions.5.reason",
                     "control": "text",
-                    "label": "Reason",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5accept": {
                     "type": "state",
@@ -469,7 +604,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5reject": {
                     "type": "state",
@@ -483,7 +622,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5wrong": {
                     "type": "state",
@@ -497,7 +640,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5never": {
                     "type": "state",
@@ -511,7 +658,11 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_s5snooze": {
                     "type": "state",
@@ -525,13 +676,21 @@
                     "sm": 6,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.5.title"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_observationsHeader": {
                     "type": "header",
                     "text": "Observations",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.observationsHtml"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_observationsHelp": {
                     "type": "staticText",
@@ -541,25 +700,36 @@
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.observationsHtml"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_observations": {
                     "type": "state",
-                    "oid": "suggestions.observations",
-                    "control": "text",
-                    "label": "Observations",
+                    "oid": "suggestions.observationsHtml",
+                    "control": "html",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.observationsHtml"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_excludedHeader": {
                     "type": "header",
                     "text": "Never suggested",
                     "size": 4,
-                    "newLine": true
+                    "newLine": true,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.1.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_excludedHelp": {
                     "type": "staticText",
@@ -569,19 +739,26 @@
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.1.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x1name": {
                     "type": "state",
                     "oid": "suggestions.excluded.1.name",
                     "control": "text",
-                    "label": "Device",
                     "newLine": true,
                     "xs": 12,
                     "sm": 8,
                     "md": 8,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.1.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x1allow": {
                     "type": "state",
@@ -595,19 +772,26 @@
                     "sm": 4,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.1.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x2name": {
                     "type": "state",
                     "oid": "suggestions.excluded.2.name",
                     "control": "text",
-                    "label": "Device",
                     "newLine": true,
                     "xs": 12,
                     "sm": 8,
                     "md": 8,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.2.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x2allow": {
                     "type": "state",
@@ -621,19 +805,26 @@
                     "sm": 4,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.2.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x3name": {
                     "type": "state",
                     "oid": "suggestions.excluded.3.name",
                     "control": "text",
-                    "label": "Device",
                     "newLine": true,
                     "xs": 12,
                     "sm": 8,
                     "md": 8,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.3.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x3allow": {
                     "type": "state",
@@ -647,19 +838,26 @@
                     "sm": 4,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.3.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x4name": {
                     "type": "state",
                     "oid": "suggestions.excluded.4.name",
                     "control": "text",
-                    "label": "Device",
                     "newLine": true,
                     "xs": 12,
                     "sm": 8,
                     "md": 8,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.4.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x4allow": {
                     "type": "state",
@@ -673,19 +871,26 @@
                     "sm": 4,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.4.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x5name": {
                     "type": "state",
                     "oid": "suggestions.excluded.5.name",
                     "control": "text",
-                    "label": "Device",
                     "newLine": true,
                     "xs": 12,
                     "sm": 8,
                     "md": 8,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.5.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 },
                 "_x5allow": {
                     "type": "state",
@@ -699,7 +904,11 @@
                     "sm": 4,
                     "md": 4,
                     "lg": 2,
-                    "xl": 2
+                    "xl": 2,
+                    "dependsOnStates": {
+                        "v": ".suggestions.excluded.5.name"
+                    },
+                    "hidden": "!_states.v?.val"
                 }
             }
         },

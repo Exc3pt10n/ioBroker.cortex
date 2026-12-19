@@ -116,6 +116,12 @@ class Cortex extends utils.Adapter {
         await this.context.cleanup(this.retentionDays());
         await this.sampleContext();
         await this.setStateAsync('info.status', 'recording', true);
+        // The status of the last run would be stale until the first analysis
+        await this.setStateAsync(
+            'suggestions.status',
+            this.lang === 'de' ? 'Analyse startet in Kürze …' : 'Analysis starts shortly …',
+            true,
+        );
         await this.updateStatsStates();
 
         this.flushTimer = this.setInterval(() => void this.tick(), FLUSH_INTERVAL_MS);
@@ -233,6 +239,11 @@ class Cortex extends utils.Adapter {
             true,
         );
         await this.setStateAsync('suggestions.observationsJson', JSON.stringify(observations), true);
+        await this.setStateAsync(
+            'suggestions.observationsHtml',
+            observations.map(o => `<p><b>${escapeHtml(o.title)}</b><br>${escapeHtml(o.reason)}</p>`).join(''),
+            true,
+        );
         // Devices that are never suggested – each slot with a button to suggest it again
         this.excluded = excludedList(this.feedback).map(e => ({
             ...e,
@@ -741,6 +752,11 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
         return fallback;
     }
     return Math.min(max, Math.max(min, n));
+}
+
+/** Text for the HTML states of the admin: names come from the user's objects */
+function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 }
 
 if (require.main !== module) {

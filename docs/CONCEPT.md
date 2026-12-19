@@ -381,7 +381,7 @@ Stand 0.1 (umgesetzt):
 | SmartVis, Skripte | `suggestions.json` (alle angezeigten Vorschläge); `suggestions.feedback` (beschreibbar: `{"id": "…", "action": "accept\|reject\|snooze", "reason": "wrong\|unwanted\|never"}` oder `{"device": "…", "action": "allow"}`) |
 | Admin, vis-2, Jarvis … | feste Slots `suggestions.1` … `suggestions.5` mit `title`, `reason`, `savingsPerWeek`, `id` und Buttons (accept, reject, wrong, never, snooze) |
 | Status | `suggestions.status` (Text: lernt seit N Tagen / N Vorschläge / kein neuer Vorschlag), `suggestions.count`, `suggestions.accepted` |
-| Beobachtungen | `suggestions.observations` (Text), `suggestions.observationsJson` – Folgeaktionen unter der Vorschlagsschwelle |
+| Beobachtungen | `suggestions.observations` (Text), `suggestions.observationsJson`, `suggestions.observationsHtml` (Admin) – Folgeaktionen unter der Vorschlagsschwelle |
 | Nie vorgeschlagen | `suggestions.excluded.1` … `5` (`name`, Button `allow`), `suggestions.excludedJson` |
 | Analyse | `analysis.*` (Handgriffe pro Tag, Anteil, Tageswerte, Gelerntes, letzte Handgriffe); `stats.*` Rohstatistik des Tages |
 
@@ -513,7 +513,7 @@ Ziel: Version 0.1.0 für erste Tester.
 |---|---|---|
 | 1 | Hue-Gruppen: Gruppe und Einzellampe dürfen keine Kette ergeben | ✅ 19.12. – siehe unten |
 | 2 | Standardliste der Automations-Adapter anhand der Absender in echten Daten prüfen | ✅ 19.12. – siehe unten |
-| 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | offen |
+| 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | umgebaut, Abnahme offen: leere Plätze und Abschnitte ausgeblendet (`dependsOnStates`, ältere Admin-Versionen zeigen alles), Beobachtungen als HTML, Status „Analyse startet in Kürze“ bis zur ersten Analyse |
 | 4 | Konzept aufräumen (Kopf, State-API, erledigte Fragen) | ✅ 19.12. |
 | 5 | Release 0.1.0 vorbereiten: Version, `common.news` (11 Sprachen), Changelog, Repochecker, README für Tester | offen |
 | 6 | Merge auf `main` (Pull Request nur auf Wunsch des Benutzers; Tag/Release/npm macht der Workflow) | offen |
