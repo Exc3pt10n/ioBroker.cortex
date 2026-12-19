@@ -3,7 +3,7 @@
 > **Cortex beobachtet wiederkehrende manuelle Aktionen und schlägt die Automatisierungen vor,
 > die dem Benutzer die meisten Handgriffe sparen.**
 
-Stand: 2026-11-27 · Phase: Konzeption · ✅ entschieden · ❓ offen · 🔬 im Prototyp zu prüfen
+Stand: 2026-12-19 · Phase: Testbetrieb beim Benutzer, Beta 0.1.0 in Vorbereitung · ✅ entschieden · ❓ offen · 🔬 im Prototyp zu prüfen
 
 ## Was Cortex ist
 
@@ -177,7 +177,7 @@ Prüfung am 1.12. mit Rückmeldung des Benutzers (Wandtaster Küche, Alexa, Hue-
   Schalter, nicht nach Gruppenwerten („All lights“ meldet beim Ausschalten oft einen Mittelwert > 0)
 - Ergebnis über 4,5 Tage: 362 statt 431 Handgriffe (Bestätigt vom Benutzer: Dimmen 06:19 per Hue-Schalter = Handgriff;
   07:43 erneut durchs Treppenhaus = Bridge)
-- ❓ Hue-Schalter liefern keine Tastendrücke, obwohl der Adapter sie laut Code mit ack=true schreibt – zu prüfen
+- ✅ Hue-Schalter liefern Tastendrücke (geklärt; im Export vom 19.12. über 1.000 Handgriffe mit Grund `button`)
 
 **Im Adapter (seit 1.12.2026):** Die Bereinigung läuft nachts um 3 Uhr, nach dem Start und per Button über die
 letzten 14 Tage (einstellbar 7–60) und schreibt nach `cortex.0.analysis`: Handgriffe pro Tag, Anteil, Tageswerte mit
@@ -219,7 +219,7 @@ Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.
 1. **Die Uhrzeit ist nur ein Stellvertreter.** Das Badlicht geht beim Zubettgehen aus – in 6 von 9 Abenden innerhalb
    von 9 min nach der „Gute Nacht“-Routine, in 9 von 9 Fällen 0–1 min nach der letzten Bewegung im Bad.
    Uhrzeit-Vorschläge sind der schwächste Typ; sie sollen zurücktreten, wenn ein Ereignis dieselben Handgriffe erklärt
-   (❓ umsetzen mit den Folgeaktionen).
+   (✅ umgesetzt: eine Folgeaktion ersetzt den Uhrzeit-Vorschlag derselben Handlung).
 2. **Was ein Bewegungsmelder einschaltet, schaltet er selbst wieder aus.** Das Badlicht wurde 63-mal vom Melder und
    1-mal von Hand eingeschaltet; das Ausschalten von Hand kommt der Bridge nur zuvor. ✅ Umgesetzt: Geräte, die
    überwiegend ein Sensor einschaltet (≥ 5-mal und ≥ 50 % aller Einschaltungen), bekommen keine Vorschläge. Die Trennung
@@ -243,7 +243,7 @@ Uhrzeit-Muster, aber mit breiten Spannen (z. B. 06:25–07:11). Folgen:
 - Erster echter Folgevorschlag beim Benutzer (6 Tage): „Licht einschalten, wenn Schalter X eingeschaltet wird und es
   dunkel ist“ (4 von 4 Fällen) – **vom Benutzer als sinnvoll bestätigt**, aber abgelehnt: Die Tochter schaltet das
   Licht gern selbst ein. Erkenntnis: „richtig erkannt, aber nicht gewollt“ ist etwas anderes als „falsch erkannt“.
-  ❓ Ablehnung mit Grund (falsch erkannt / stimmt, aber nicht gewollt / dieses Gerät nie vorschlagen) – trennt
+  ✅ Ablehnung mit Grund (falsch erkannt / stimmt, aber nicht gewollt / dieses Gerät nie vorschlagen) – trennt
   Qualitätsmessung der Erkennung von persönlichen Vorlieben
 
 3. Die Idee „Ausschalten bei Ruhe“ (Vergessensschutz) ist damit für Melder-Lampen überflüssig; für Lampen ohne Melder
@@ -374,15 +374,19 @@ Dunkelheit). Freie Regeln sind nicht vorgesehen.
 
 ### 5. State-API
 
+Stand 0.1 (umgesetzt):
+
 | Zweck | States |
 |---|---|
-| SmartVis, Skripte | `suggestions.json` (atomar aktualisiert); `suggestions.feedback` (beschreibbar, `{"id":"…","action":"accept\|edit\|reject\|snooze", …}`) |
-| Admin, vis-2, Jarvis … | feste Slots `suggestions.1` … `suggestions.5` mit `title`, `reason`, `savingsPerWeek` und Buttons |
-| Status | `info.status` (`learning` / `ready`), `info.learningSinceDays`, `info.eventsToday`, `info.manualShare` |
-| Erkenntnisse | `insights.json` – erkannte Muster unterhalb der Vorschlagsschwelle („Was hat mein Smart Home gelernt?“) |
+| SmartVis, Skripte | `suggestions.json` (alle angezeigten Vorschläge); `suggestions.feedback` (beschreibbar: `{"id": "…", "action": "accept\|reject\|snooze", "reason": "wrong\|unwanted\|never"}` oder `{"device": "…", "action": "allow"}`) |
+| Admin, vis-2, Jarvis … | feste Slots `suggestions.1` … `suggestions.5` mit `title`, `reason`, `savingsPerWeek`, `id` und Buttons (accept, reject, wrong, never, snooze) |
+| Status | `suggestions.status` (Text: lernt seit N Tagen / N Vorschläge / kein neuer Vorschlag), `suggestions.count`, `suggestions.accepted` |
+| Beobachtungen | `suggestions.observations` (Text), `suggestions.observationsJson` – Folgeaktionen unter der Vorschlagsschwelle |
+| Nie vorgeschlagen | `suggestions.excluded.1` … `5` (`name`, Button `allow`), `suggestions.excludedJson` |
+| Analyse | `analysis.*` (Handgriffe pro Tag, Anteil, Tageswerte, Gelerntes, letzte Handgriffe); `stats.*` Rohstatistik des Tages |
 
-Die feste Obergrenze von 5 Vorschlägen erlaubt die Darstellung im Admin (jsonConfig) ohne eigene Oberfläche.
-🔬 Reicht jsonConfig nicht, gibt es einen schlichten Admin-Tab.
+„Bearbeiten“ (`edit`) kommt mit 0.2 (siehe Sprint). Die feste Obergrenze von 5 Vorschlägen erlaubt die Darstellung im
+Admin (jsonConfig) ohne eigene Oberfläche – bisher reicht jsonConfig.
 
 ### 6. Datenhaltung und Analyse
 
@@ -501,8 +505,25 @@ Gliedern · einzelne Personen · Umsetzen mit einem Klick (→ 0.2) · Import vo
    nachgeholt – beim Benutzer alle seit 27.11. (Rohdaten bis 26.1. vorhanden).
 4. Danach: Umsetzen per Klick (0.2), Beta-Tester.
 
+### Sprint „Beta 0.1.0“ (19.12.2026 – ca. 9.1.2027, vom Benutzer übernommen)
+
+Ziel: Version 0.1.0 für erste Tester.
+
+| # | Punkt | Stand |
+|---|---|---|
+| 1 | Hue-Gruppen: Gruppe und Einzellampe dürfen keine Kette ergeben | offen |
+| 2 | Standardliste der Automations-Adapter anhand der Absender in echten Daten prüfen | offen |
+| 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | offen |
+| 4 | Konzept aufräumen (Kopf, State-API, erledigte Fragen) | ✅ 19.12. |
+| 5 | Release 0.1.0 vorbereiten: Version, `common.news` (11 Sprachen), Changelog, Repochecker, README für Tester | offen |
+| 6 | Merge auf `main` (Pull Request nur auf Wunsch des Benutzers; Tag/Release/npm macht der Workflow) | offen |
+
+Bewusst nicht im Sprint: **Bearbeiten** (kommt mit 0.2 – erst wenn Cortex Regeln ausführt, ändert Bearbeiten etwas),
+Umsetzen per Klick (0.2, nächster Sprint mit Tester-Feedback), Bedingung → Aktion (0.3), SmartVis.
+Abnahme: Export des Benutzers Anfang Januar – sind die Vorschläge nach Punkt 1 plausibel?
+
 ## Offene Fragen
 
 - ❓ Gruppen (Hue-Raum „Alle Lichter“ vs. Einzellampen): nur eine Aktion zählen
 - ❓ Welche Adapter gelten standardmäßig als Automation (javascript, scenes, shuttercontrol, node-red …)?
-- 🔬 Reicht jsonConfig für Vorschläge inkl. Bearbeiten im Admin?
+- 🔬 Reicht jsonConfig für Bearbeiten im Admin? (Vorschläge, Beobachtungen und Rücknahme: ja) – Frage für 0.2
