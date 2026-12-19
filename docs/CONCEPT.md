@@ -525,6 +525,25 @@ Bewusst nicht im Sprint: **Bearbeiten** (kommt mit 0.2 – erst wenn Cortex Rege
 Umsetzen per Klick (0.2, nächster Sprint mit Tester-Feedback), Bedingung → Aktion (0.3), SmartVis.
 Abnahme: Export des Benutzers Anfang Januar – sind die Vorschläge nach Punkt 1 plausibel?
 
+### Sprint „0.2.0 Umsetzen mit einem Klick“ (nach dem Release 0.1.0, ca. Mitte Januar – Anfang Februar 2027, vom Benutzer übernommen)
+
+Ziel: Cortex setzt angenommene Folgeaktionen selbst um (Weg B, siehe „Umsetzen mit einem Klick“).
+
+| # | Punkt | Stand |
+|---|---|---|
+| 1 | Regeln anlegen: Buttons **„Umsetzen“** (Cortex-Regel) und **„Selbst anlegen“** (bisheriges Akzeptieren); `rules.json` mit Auslöser, Ziel, Richtung, „nur bei Dunkelheit“, Verzögerung | offen |
+| 2 | Regeln ausführen: auf den Auslöser reagieren, prüfen ob die Folge möglich ist (Ziel noch an/aus) und ob es dunkel ist; Verzögerung wie beobachtet („gleich danach“ = sofort); ein Handgriff in der Wartezeit bricht ab | offen |
+| 3 | Eigene Befehle sind Automation mit Absender `cortex`, nie Handgriff | offen |
+| 4 | Hauptschalter „Alle Cortex-Regeln pausieren“ (Admin und State) | offen |
+| 5 | Regeln im Admin: Begründung, letzte Ausführung, Ein/Aus, Löschen; `rules.json` als State für SmartVis | offen |
+| 6 | Eigene Regeln beobachten: wird nach einer Cortex-Aktion regelmäßig zurückgeschaltet (z. B. 3 von 5 Fällen in 10 Min.), Abschalten vorschlagen | offen |
+| 7 | Nutzen anzeigen („Cortex-Regeln haben diese Woche 12 Handgriffe übernommen“) | offen |
+| 8 | Tests (Unit, Integration: Umsetzen → Auslöser → Ziel schaltet), Probebetrieb beim Benutzer, Release 0.2.0 | offen |
+
+Kann: Regel bearbeiten (Verzögerung, Dunkelheit) · Uhrzeit-Regeln (Zeit/Sonne → Aktion; Uhrzeit-Vorschläge sind
+standardmäßig aus). Bewusst nicht: „Als Skript exportieren“, Sicherheitsgeräte (werden noch nicht aufgezeichnet),
+Bedingung → Aktion (0.3), SmartVis. Entschieden: Verzögerung wie beobachtet statt immer sofort.
+
 **Ergebnis Punkt 1 (Export 19.12.):** Gruppen selbst sind kein Problem – Raumgruppen und die Gruppe „alle Lichter“
 melden im selben Burst wie die Lampe und bilden mit ihr **eine** Aktion. Der Vorschlag „e5223d aus nach 5edaba aus“
 sind zwei getrennte Tastendrücke in verschiedenen Räumen (z. B. 21:03:10 und 21:04:45) – ein Mensch. Gefunden
