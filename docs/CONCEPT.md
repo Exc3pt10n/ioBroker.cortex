@@ -513,7 +513,7 @@ Ziel: Version 0.1.0 für erste Tester.
 |---|---|---|
 | 1 | Hue-Gruppen: Gruppe und Einzellampe dürfen keine Kette ergeben | ✅ 19.12. – siehe unten |
 | 2 | Standardliste der Automations-Adapter anhand der Absender in echten Daten prüfen | ✅ 19.12. – siehe unten |
-| 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | umgebaut, Abnahme offen: leere Plätze und Abschnitte ausgeblendet (`dependsOnStates`, ältere Admin-Versionen zeigen alles), Beobachtungen als HTML, Status „Analyse startet in Kürze“ bis zur ersten Analyse |
+| 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | ✅ abgenommen (Screenshot 19.12.): leere Plätze und Abschnitte ausgeblendet (`dependsOnStates`, ältere Admin-Versionen zeigen alles), Beobachtungen als HTML, Status „Analyse startet in Kürze“ bis zur ersten Analyse |
 | 4 | Konzept aufräumen (Kopf, State-API, erledigte Fragen) | ✅ 19.12. |
 | 5 | Release 0.1.0 vorbereiten: Version, `common.news` (11 Sprachen), Changelog, Repochecker, README für Tester | offen |
 | 6 | Merge auf `main` (Pull Request nur auf Wunsch des Benutzers; Tag/Release/npm macht der Workflow) | offen |
