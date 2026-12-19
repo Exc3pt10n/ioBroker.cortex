@@ -46,7 +46,7 @@ Many automations cannot be recognised at the moment they happen – a Hue bridge
 | `afterrun` | constant delay after a motion sensor became inactive | automated |
 | `warning` | constant gap between two changes (dim, then off) | automated |
 | `heating` / `regulator` | output of a heating function / switches very often without commands | automated |
-| `fade` | many small steps within minutes (scene transition) | automated |
+| `fade` | many small steps within minutes (scene transition), or brightness reports up to a minute after an automation on the same lamps (polled bridges deliver the steps of a transition late); after a person's action such reports are part of that action | automated |
 | `schedule` | same time of day (± 90 s) on at least 4 days | automated |
 
 Brightness changes of a lamp that is off are no actions. A blind travelling after a press reports its final position up to a minute later – still the same action. A blind reporting its target position after a command, the status channel of an actuator and a routine switching devices of several systems all belong to the action that caused them.

@@ -277,15 +277,63 @@ describe('cleanup', () => {
             [
                 e(t, 'hue.1.top.on', false, 'device', 'hue'),
                 e(t + 20_000, 'hue.1.top.bri', 50, 'device', 'hue'),
-                // Switched on again later: a brightness change while on counts
+                // Switched on again later: a brightness change while on counts (later than a transition)
                 e(t + 600_000, 'hue.1.top.on', true, 'device', 'hue'),
-                e(t + 660_000, 'hue.1.top.bri', 80, 'device', 'hue'),
+                e(t + 720_000, 'hue.1.top.bri', 80, 'device', 'hue'),
             ],
             local,
         );
         assert.deepEqual(
             actions.map(a => a.events[0].v),
             [false, true, 80],
+        );
+    });
+
+    it('late brightness reports of a transition continue the action: of an automation, or of the person', () => {
+        const bri = (id: string): StateInfo => ({
+            kind: 'action',
+            instance: 'hue.1',
+            device: `hue.1.${id}`,
+            category: 'dimmer',
+        });
+        const local = new Map([...states, ['hue.1.a.bri', bri('a')], ['hue.1.b.bri', bri('b')]]);
+        const t = at(0, 21, 59, 0);
+        // A scene of the bridge fades two lamps up; the polled bridge delivers steps 20 and 45 s later
+        const fade = cleanup(
+            [
+                e(t, 'hue.1.a.bri', 50, 'script', 'javascript'),
+                e(t + 500, 'hue.1.b.bri', 50, 'script', 'javascript'),
+                e(t + 20_000, 'hue.1.a.bri', 62, 'device', 'hue'),
+                e(t + 20_400, 'hue.1.b.bri', 62, 'device', 'hue'),
+                e(t + 45_000, 'hue.1.a.bri', 74, 'device', 'hue'),
+            ],
+            local,
+        );
+        assert.deepEqual(
+            fade.actions.map(a => [a.verdict, a.reason]),
+            [
+                ['automated', 'script'],
+                ['automated', 'fade'],
+                ['automated', 'fade'],
+            ],
+        );
+        // A person dims by hand: the steps arriving later are the same action, not three
+        const person = cleanup(
+            [
+                e(t, 'hue.1.a.bri', 30, 'device', 'hue'),
+                e(t + 30_000, 'hue.1.a.bri', 20, 'device', 'hue'),
+                e(t + 70_000, 'hue.1.a.bri', 10, 'device', 'hue'),
+                // More than a minute after the last step: a new action
+                e(t + 200_000, 'hue.1.a.bri', 60, 'device', 'hue'),
+            ],
+            local,
+        );
+        assert.deepEqual(
+            person.actions.map(a => [a.verdict, a.events.length]),
+            [
+                ['manual', 3],
+                ['manual', 1],
+            ],
         );
     });
 

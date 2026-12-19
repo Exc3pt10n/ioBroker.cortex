@@ -93,6 +93,8 @@ export interface CleanupOptions {
     sensorLagMs: number;
     /** Changes of other instances this soon after a command belong to it (routine, scene across systems) */
     routineMs: number;
+    /** Brightness reports of a lamp this soon after an action on it continue its transition (polled bridges) */
+    transitionMs: number;
     /** Tolerance when matching a learned delay */
     delayToleranceSec: number;
     /** Tolerance of a schedule (time of day) */
@@ -108,6 +110,7 @@ export const DEFAULT_CLEANUP_OPTIONS: CleanupOptions = {
     buttonMs: 3_000,
     travelMs: 60_000,
     sensorLagMs: 5_000,
+    transitionMs: 60_000,
     routineMs: 5_000,
     delayToleranceSec: 2,
     scheduleToleranceSec: 90,
@@ -666,13 +669,58 @@ export function cleanup(
         }
     }
 
+    // 9. Transition: a lamp that fades reports its brightness for a while, and a polled bridge delivers the steps up to a
+    //    minute late. A brightness report of a lamp that stays on, right after an action on the same lamps, continues
+    //    that action: an automation's transition, or part of the person's action – never a second action.
+    const continued = continueTransitions(actions, states, options);
+
     return {
         // Invisible changes are no actions at all
-        actions: [...actions.filter(a => a.reason !== 'background'), ...regulatorActions].sort(
+        actions: [...actions.filter(a => a.reason !== 'background' && !continued.has(a)), ...regulatorActions].sort(
             (a, b) => a.start - b.start,
         ),
         learned,
     };
+}
+
+/** Marks or merges the brightness reports that continue an action; returns the merged ones (to be dropped) */
+function continueTransitions(actions: Action[], states: Map<string, StateInfo>, options: CleanupOptions): Set<Action> {
+    const merged = new Set<Action>();
+    const last = new Map<string, Action>();
+    const devicesOf = (action: Action): string[] => [...new Set(action.ids.map(id => states.get(id)?.device ?? id))];
+    for (const action of [...actions].sort((a, b) => a.start - b.start)) {
+        const devices = devicesOf(action);
+        const brightness = action.events.every(
+            e => states.get(e.id)?.category === 'dimmer' && typeof e.v === 'number' && e.v > 0,
+        );
+        const previous = last.get(devices[0]);
+        if (
+            isDevice(action) &&
+            brightness &&
+            previous &&
+            devices.every(d => last.get(d) === previous) &&
+            action.start - previous.end <= options.transitionMs
+        ) {
+            const seconds = Math.round((action.start - previous.start) / 1000);
+            if (previous.verdict === 'automated') {
+                setReason(action, 'fade', `continues the transition of an automation ${seconds} s before`);
+            } else {
+                previous.events.push(...action.events);
+                previous.end = Math.max(previous.end, action.end);
+                for (const id of action.ids) {
+                    if (!previous.ids.includes(id)) {
+                        previous.ids.push(id);
+                    }
+                }
+                merged.add(action);
+                continue;
+            }
+        }
+        for (const device of devices) {
+            last.set(device, action);
+        }
+    }
+    return merged;
 }
 
 function isCommand(action: Action): boolean {

@@ -511,8 +511,8 @@ Ziel: Version 0.1.0 für erste Tester.
 
 | # | Punkt | Stand |
 |---|---|---|
-| 1 | Hue-Gruppen: Gruppe und Einzellampe dürfen keine Kette ergeben | offen |
-| 2 | Standardliste der Automations-Adapter anhand der Absender in echten Daten prüfen | offen |
+| 1 | Hue-Gruppen: Gruppe und Einzellampe dürfen keine Kette ergeben | ✅ 19.12. – siehe unten |
+| 2 | Standardliste der Automations-Adapter anhand der Absender in echten Daten prüfen | ✅ 19.12. – siehe unten |
 | 3 | Admin-Ansicht abnehmen (Screenshot des Benutzers: Beobachtungen, „Nie vorgeschlagen“, leere Slots) | offen |
 | 4 | Konzept aufräumen (Kopf, State-API, erledigte Fragen) | ✅ 19.12. |
 | 5 | Release 0.1.0 vorbereiten: Version, `common.news` (11 Sprachen), Changelog, Repochecker, README für Tester | offen |
@@ -521,6 +521,21 @@ Ziel: Version 0.1.0 für erste Tester.
 Bewusst nicht im Sprint: **Bearbeiten** (kommt mit 0.2 – erst wenn Cortex Regeln ausführt, ändert Bearbeiten etwas),
 Umsetzen per Klick (0.2, nächster Sprint mit Tester-Feedback), Bedingung → Aktion (0.3), SmartVis.
 Abnahme: Export des Benutzers Anfang Januar – sind die Vorschläge nach Punkt 1 plausibel?
+
+**Ergebnis Punkt 1 (Export 19.12.):** Gruppen selbst sind kein Problem – Raumgruppen und die Gruppe „alle Lichter“
+melden im selben Burst wie die Lampe und bilden mit ihr **eine** Aktion. Der Vorschlag „e5223d aus nach 5edaba aus“
+sind zwei getrennte Tastendrücke in verschiedenen Räumen (z. B. 21:03:10 und 21:04:45) – ein Mensch. Gefunden
+stattdessen: **verspätete Helligkeitsschritte**. Eine Lampe, die überblendet (Szene, Zeitplan der Bridge), meldet
+Zwischenwerte; der abgefragte Adapter liefert sie 10–60 s später – 407 davon zählten als Handgriff (≈ 18 pro Tag).
+✅ Bereinigung Schritt 9 „Übergang“: Eine reine Helligkeitsmeldung einer eingeschalteten Lampe bis 60 s nach einer
+Aktion mit genau diesen Lampen setzt diese fort – nach einer Automation als `fade`, nach einem Handgriff als Teil
+davon (kein zweiter). Ergebnis: 2.064 statt 2.399 Handgriffe in 22 Tagen; Vorschläge unverändert (sie beruhen auf
+Ein/Aus). Preis: wer per App einschaltet und binnen einer Minute nachdimmt, zählt als ein Handgriff – vertretbar.
+
+**Ergebnis Punkt 2:** Beim Benutzer keine Ereignisse mit unbekanntem Absender (`other`); alle Absender sind Geräte-
+Adapter (philips-hue, hm-rpc, toshiba-ac, eufy-next), Automationen (shuttercontrol, javascript) oder Oberflächen (iot,
+smartvis). Die Standardlisten bleiben; ungeprüfte Adapternamen werden nicht auf Verdacht ergänzt. `analyze-export`
+zeigt jetzt „Unknown senders“ – die Exporte der Beta-Tester zeigen, was fehlt.
 
 ## Offene Fragen
 

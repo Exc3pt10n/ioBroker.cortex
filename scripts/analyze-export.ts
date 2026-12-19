@@ -60,6 +60,12 @@ const time = (t: number): string => new Date(t).toLocaleString('de-DE');
 console.log(`Events: ${events.length}, ${time(events[0].t)} – ${time(events[events.length - 1].t)}`);
 console.log('Actions:', JSON.stringify(summarize(result.actions)));
 console.log('Learned:', JSON.stringify({ ...result.learned, regulators: result.learned.regulators.length }, null, 1));
+// Senders Cortex could not assign (neither device, script nor user interface): candidates for the default lists
+const unknown = new Map<string, number>();
+for (const e of events.filter(ev => ev.o === 'other')) {
+    unknown.set(e.s, (unknown.get(e.s) ?? 0) + 1);
+}
+console.log('Unknown senders:', unknown.size ? JSON.stringify(Object.fromEntries(unknown)) : 'none');
 if (flags.includes('--list')) {
     for (const a of result.actions.filter(a => a.verdict !== 'automated')) {
         const what = [...new Set(a.events.map(e => `${category.get(e.id) ?? '?'}=${String(e.v)}`))]
