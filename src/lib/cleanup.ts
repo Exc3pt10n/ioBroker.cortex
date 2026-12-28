@@ -654,23 +654,27 @@ export function cleanup(
     const tolerance = options.scheduleToleranceSec;
     for (const [key, list] of slots) {
         const [id, value] = key.split('|');
-        // One schedule at a time: the time of day with the most days, then the rest of the list (a state may have
-        // one in the morning and another in the evening). Times scatter by a few minutes, they all have to lie
-        // within ± tolerance of the reported time – so a schedule is one entry, not one per starting point.
+        // One schedule at a time: the centre with the most days, then the rest of the list (a state may have one
+        // in the morning and another in the evening). The centre is a time that really occurred, and every time of
+        // the window lies within ± tolerance of it – so a schedule is one entry, and a person switching between
+        // 21:40 and 21:46 (three minutes apart) is no schedule.
         const open = [...list].sort((a, b) => a.second - b.second);
         for (;;) {
             let best: { from: number; to: number; days: number } | undefined;
-            for (let from = 0; from < open.length; from++) {
-                let to = from;
-                while (to + 1 < open.length && open[to + 1].second - open[from].second <= 2 * tolerance) {
-                    to++;
-                }
-                const window = open.slice(from, to + 1);
-                const center = median(window.map(o => o.second));
-                if (open[to].second - center > tolerance || center - open[from].second > tolerance) {
+            for (let i = 0; i < open.length; i++) {
+                const center = open[i].second;
+                if (i > 0 && open[i - 1].second === center) {
                     continue;
                 }
-                const days = new Set(window.map(o => o.day)).size;
+                let from = i;
+                while (from > 0 && center - open[from - 1].second <= tolerance) {
+                    from--;
+                }
+                let to = i;
+                while (to + 1 < open.length && open[to + 1].second - center <= tolerance) {
+                    to++;
+                }
+                const days = new Set(open.slice(from, to + 1).map(o => o.day)).size;
                 if (
                     days >= 4 &&
                     (!best || days > best.days || (days === best.days && to - from < best.to - best.from))

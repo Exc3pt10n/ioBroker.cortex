@@ -120,7 +120,7 @@ erklären.
 | Hue-Gruppen, „Any light on“, „All lights“ ändern sich mit den Lampen | **Mitläufer:** Änderungen einer Instanz innerhalb von 2 s sind eine Aktion | Faktor 3–6 bei Ereignissen |
 
 | Alexa-Routine „Gute Nacht“: Rollladen über ioBroker (`iot`), Hue und Klimaanlage über die Hersteller-Clouds | **Routine:** Änderungen anderer Adapter bis 5 s nach einem Befehl gehören zu diesem Befehl – **ein** Handgriff, nicht drei; verhindert Vorschläge wie „Klimaanlage aus, wenn der Rollladen runterfährt“ | 1 statt 3 |
-| Alexa-Routine 6:00 Uhr: Klimaanlage an (über die Toshiba-Cloud, kommt als `device` an) | **Zeitplan:** gleicher State, gleicher Wert, gleiche Uhrzeit (± 90 s) an mindestens 4 Tagen; gemeldet mit der Mitte der Zeiten, ein Eintrag je State, Wert und Tageszeit. Ein Mensch, der zwischen 6:50 und 7:30 aufsteht, fällt nicht darunter | braucht mehrere Tage |
+| Alexa-Routine 6:00 Uhr: Klimaanlage an (über die Toshiba-Cloud, kommt als `device` an) | **Zeitplan:** gleicher State, gleicher Wert, gleiche Uhrzeit (± 90 s um eine tatsächlich vorgekommene Zeit) an mindestens 4 Tagen; gemeldet mit der Mitte der Zeiten, ein Eintrag je State, Wert und Tageszeit. Ein Mensch, der zwischen 21:40 und 21:46 schaltet, fällt nicht darunter (drei Minuten Abstand sind keine Uhrzeit) | braucht mehrere Tage |
 
 Präzisierungen nach den Tests:
 

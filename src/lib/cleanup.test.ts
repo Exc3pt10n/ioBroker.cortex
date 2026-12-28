@@ -243,6 +243,20 @@ describe('cleanup', () => {
         );
     });
 
+    it('a person switching between 21:40 and 21:46 is no schedule, even though the times are three minutes apart', () => {
+        const events: RecordedEvent[] = [];
+        for (let day = 0; day < 7; day++) {
+            events.push(e(at(day, 21, 40 + (day % 3) * 3), 'ac.0.living.power', false, 'device', 'toshiba-ac'));
+        }
+        const { actions, learned } = cleanup(events, states);
+
+        assert.deepEqual(learned.schedules, []);
+        assert.equal(
+            actions.every(a => a.verdict === 'manual'),
+            true,
+        );
+    });
+
     it('a button press right before a change proves a person, also on another instance', () => {
         const events: RecordedEvent[] = [];
         for (let i = 0; i < 8; i++) {
