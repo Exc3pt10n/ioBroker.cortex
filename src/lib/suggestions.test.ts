@@ -109,6 +109,25 @@ describe('findTimePatterns', () => {
         assert.deepEqual(findTimePatterns(short, lookup, days(7), options), []);
     });
 
+    it('short use is recognised across references: on at sunrise, off again 15 minutes later by the clock', () => {
+        const location = { latitude: 52.52, longitude: 13.405 };
+        const start = new Date(2026, 8, 1).getTime();
+        // Fixed clock time, 15 minutes after the sunrise of the first day
+        const offMinute =
+            Math.floor((sunTimes(start, location.latitude, location.longitude).sunrise! - start) / 60_000) + 15;
+        const observed: string[] = [];
+        const actions: Action[] = [];
+        for (let d = 0; d < 14; d++) {
+            const t = new Date(start + d * DAY);
+            observed.push(
+                `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`,
+            );
+            actions.push(action(sunTimes(t.getTime(), location.latitude, location.longitude).sunrise!, lamp, true));
+            actions.push(action(new Date(2026, 8, 1 + d).getTime() + offMinute * 60_000, lamp, false));
+        }
+        assert.deepEqual(findTimePatterns(actions, lookup, observed, { ...options, location }), []);
+    });
+
     it('nothing that an automation already does at that time', () => {
         const actions = days(7).flatMap((_, d) => [
             action(at(d, 7, 0), blind, 100),

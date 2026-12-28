@@ -122,6 +122,8 @@ const COMMANDS: readonly Origin[] = ['ui', 'script', 'other'];
 const ORIGIN_PRIORITY: readonly Origin[] = ['ui', 'script', 'other', 'external', 'device'];
 /** Look back for a sensor that became inactive */
 const AFTERRUN_WINDOW_MS = 15 * 60 * 1000;
+/** A heating output changing at least this often a day is an actuator of a controller, not a person */
+const HEATING_PER_DAY = 1;
 
 /** Appends to the list of a key (no copy of the list – the cleanup runs over weeks of events) */
 function append<K, V>(map: Map<K, V[]>, key: K, value: V): void {
@@ -173,8 +175,8 @@ function peak(values: number[], tolerance: number, minCount: number, minShare: n
 }
 
 /**
- * Outputs that are switched by a controller: heating function, or on/off outputs switching very often (almost) without
- * commands –
+ * Outputs that are switched by a controller: a heating output that cycles, or on/off outputs switching very often
+ * (almost) without commands –
  * a single command by a script must not hide a valve that switches 200 times a day
  */
 function findRegulated(
@@ -199,12 +201,17 @@ function findRegulated(
     }
     const regulated = new Set<string>();
     for (const [id, count] of total) {
+        const changing = count / days;
         if (states.get(id)?.heating) {
-            regulated.add(id);
+            // Output of a heating function is an actuator of a controller – but only while it actually cycles:
+            // a heating state that changes a few times a month was switched by a person, not by a controller
+            if (changing >= HEATING_PER_DAY) {
+                regulated.add(id);
+            }
         } else if (
             // A controller only switches on and off (valve, pump, fan); dimmers changed by a bridge are not controllers
             (values.get(id)?.size ?? 0) <= 2 &&
-            count / days >= perDay &&
+            changing >= perDay &&
             (commanded.get(id) ?? 0) <= 0.02 * count &&
             (sensorDriven.get(id) ?? 0) <= 0.05 * count
         ) {
@@ -432,8 +439,16 @@ function secondOfDay(ts: number): number {
 }
 
 function clock(seconds: number): string {
+    // Rounded to the minute: a schedule reported at its median shall not look earlier than it is
+    const minutes = ((Math.round(seconds / 60) % 1440) + 1440) % 1440;
     const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}`;
+    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+function median(values: number[]): number {
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 export function cleanup(
@@ -451,21 +466,23 @@ export function cleanup(
     // 1. Controllers: their outputs are actions of their own and never part of a person's action
     const regulated = findRegulated(actionEvents, states, days, options.regulatorPerDay);
     learned.regulators = [...regulated].sort();
-    const regulatorActions: Action[] = actionEvents
-        .filter(e => regulated.has(e.id))
-        .map(e => ({
-            start: e.t,
-            end: e.t,
-            events: [e],
-            ids: [e.id],
-            instances: [states.get(e.id)?.instance ?? e.id.split('.', 2).join('.')],
-            origin: e.o,
-            reason: states.get(e.id)?.heating ? 'heating' : 'regulator',
-            verdict: 'automated',
-        }));
+    // A command from a user interface on a heating output is a handgriff: someone switched the heating on, off or
+    // down – the valve keeps cycling without it
+    const regulatorEvent = (e: RecordedEvent): boolean =>
+        regulated.has(e.id) && !(e.o === 'ui' && states.get(e.id)?.heating);
+    const regulatorActions: Action[] = actionEvents.filter(regulatorEvent).map(e => ({
+        start: e.t,
+        end: e.t,
+        events: [e],
+        ids: [e.id],
+        instances: [states.get(e.id)?.instance ?? e.id.split('.', 2).join('.')],
+        origin: e.o,
+        reason: states.get(e.id)?.heating ? 'heating' : 'regulator',
+        verdict: 'automated',
+    }));
     const actions = mergeTargets(
         group(
-            actionEvents.filter(e => !regulated.has(e.id)),
+            actionEvents.filter(e => !regulatorEvent(e)),
             states,
             options,
         ),
@@ -624,7 +641,7 @@ export function cleanup(
         }
     }
 
-    // 8. Schedule: same state, same value, same time of day on several days
+    // 8. Schedule: same state, same value, same time of day (± tolerance) on several days
     const candidates = actions.filter(a => a.reason === 'device' || a.reason === 'command');
     const slots = new Map<string, { action: Action; day: string; second: number }[]>();
     for (const action of candidates) {
@@ -634,37 +651,47 @@ export function cleanup(
             append(slots, key, { action, day, second: secondOfDay(e.t) });
         }
     }
+    const tolerance = options.scheduleToleranceSec;
     for (const [key, list] of slots) {
-        // Sliding window of ± tolerance over the time of day, counting the different days in it
-        list.sort((a, b) => a.second - b.second);
-        const tolerance = options.scheduleToleranceSec;
-        const daysInWindow = new Map<string, number>();
-        let lo = 0;
-        let hi = -1;
-        for (let i = 0; i < list.length; i++) {
-            while (hi + 1 < list.length && list[hi + 1].second - list[i].second <= tolerance) {
-                hi++;
-                daysInWindow.set(list[hi].day, (daysInWindow.get(list[hi].day) ?? 0) + 1);
+        const [id, value] = key.split('|');
+        // One schedule at a time: the centre with the most days, then the rest of the list (a state may have one
+        // in the morning and another in the evening). The centre is a time that really occurred, and every time of
+        // the window lies within ± tolerance of it – so a schedule is one entry, and a person switching between
+        // 21:40 and 21:46 (three minutes apart) is no schedule.
+        const open = [...list].sort((a, b) => a.second - b.second);
+        for (;;) {
+            let best: { from: number; to: number; days: number } | undefined;
+            for (let i = 0; i < open.length; i++) {
+                const center = open[i].second;
+                if (i > 0 && open[i - 1].second === center) {
+                    continue;
+                }
+                let from = i;
+                while (from > 0 && center - open[from - 1].second <= tolerance) {
+                    from--;
+                }
+                let to = i;
+                while (to + 1 < open.length && open[to + 1].second - center <= tolerance) {
+                    to++;
+                }
+                const days = new Set(open.slice(from, to + 1).map(o => o.day)).size;
+                if (
+                    days >= 4 &&
+                    (!best || days > best.days || (days === best.days && to - from < best.to - best.from))
+                ) {
+                    best = { from, to, days };
+                }
             }
-            while (list[i].second - list[lo].second > tolerance) {
-                const left = (daysInWindow.get(list[lo].day) ?? 1) - 1;
-                if (left) {
-                    daysInWindow.set(list[lo].day, left);
-                } else {
-                    daysInWindow.delete(list[lo].day);
-                }
-                lo++;
+            if (!best) {
+                break;
             }
-            const days = daysInWindow.size;
-            if (days >= 4) {
-                const [id, value] = key.split('|');
-                const time = clock(list[i].second);
-                if (!learned.schedules.some(s => s.id === id && s.value === value && s.time === time)) {
-                    learned.schedules.push({ id, value, time, days });
-                }
-                for (let k = lo; k <= hi; k++) {
-                    setReason(list[k].action, 'schedule', `every day around ${time} (${days} days)`);
-                }
+            const window = open.splice(best.from, best.to - best.from + 1);
+            const time = clock(median(window.map(o => o.second)));
+            if (!learned.schedules.some(s => s.id === id && s.value === value && s.time === time)) {
+                learned.schedules.push({ id, value, time, days: best.days });
+            }
+            for (const o of window) {
+                setReason(o.action, 'schedule', `every day around ${time} (${best.days} days)`);
             }
         }
     }

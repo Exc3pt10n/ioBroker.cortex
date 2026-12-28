@@ -102,6 +102,12 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
     ### **WORK IN PROGRESS**
 -->
 
+### 0.0.2 (2026-12-28)
+
+- (Exc3pt10n) Fix: a time schedule is one entry per state, value and time of day, reported at the middle of its times (± 90 s instead of a one-sided window)
+- (Exc3pt10n) Fix: no suggestion for a lamp switched on and off shortly after when one is referenced to the sun and the other to the clock
+- (Exc3pt10n) Fix: a heating output counts as a controller only while it cycles (at least one change a day); a command from a user interface on a heating output stays a manual action
+
 ### 0.0.1 (2026-11-27)
 
 - (Exc3pt10n) First version: recorder. Observes actions and triggers by their roles, classifies every change as manual, automated or device, keeps a local event log, statistics as states, anonymous export
