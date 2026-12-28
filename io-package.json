@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cortex",
-        "version": "0.0.1",
+        "version": "0.0.2",
         "news": {
+            "0.0.2": {
+                "en": "Fixed time schedules being listed several times and suggestions for lamps switched on and off shortly after; heating outputs count as controllers only while they cycle",
+                "de": "Zeitpläne werden nicht mehr mehrfach aufgeführt, keine Vorschläge mehr für kurz genutzte Lampen; Heizungsausgänge gelten nur bei Taktbetrieb als Regler",
+                "ru": "Расписания больше не дублируются, нет предложений для кратковременно включаемого света; выходы отопления считаются регуляторами только при тактовании",
+                "pt": "Horários deixam de aparecer várias vezes e não há sugestões para luzes ligadas e desligadas em pouco tempo; saídas de aquecimento só contam como controladores quando alternam",
+                "nl": "Tijdschema's worden niet meer meerdere keren vermeld en geen voorstellen meer voor kort gebruikte lampen; verwarmingsuitgangen gelden alleen als regelaar wanneer ze pendelen",
+                "fr": "Les horaires ne sont plus listés plusieurs fois et plus de suggestions pour les lampes allumées puis éteintes peu après ; les sorties de chauffage ne comptent comme régulateurs que si elles cyclent",
+                "it": "Gli orari non vengono più elencati più volte e nessun suggerimento per luci accese e spente poco dopo; le uscite di riscaldamento contano come regolatori solo se ciclano",
+                "es": "Los horarios ya no se listan varias veces y no hay sugerencias para luces encendidas y apagadas poco después; las salidas de calefacción solo cuentan como reguladores si ciclan",
+                "pl": "Harmonogramy nie są już wymieniane wielokrotnie i brak sugestii dla krótko używanych świateł; wyjścia grzewcze liczą się jako regulatory tylko przy cyklicznej pracy",
+                "uk": "Розклади більше не дублюються і немає пропозицій для світла, яке вмикають і вимикають незабаром; виходи опалення вважаються регуляторами лише при тактуванні",
+                "zh-cn": "时间计划不再重复列出，短时间开关的灯不再给出建议；供暖输出仅在循环通断时视为调节器"
+            },
             "0.0.1": {
                 "en": "First version: recorder. Observes switches, lights, dimmers, blinds and motion/door/window sensors, classifies every change as manual, automated or device and keeps a local event log; statistics as states; anonymous export",
                 "de": "Erste Version: Rekorder. Beobachtet Schalter, Lichter, Dimmer, Rollläden sowie Bewegungs-, Tür- und Fenstersensoren, stuft jede Änderung als manuell, automatisch oder Gerät ein und führt ein lokales Ereignis-Log; Statistik als States; anonymer Export",

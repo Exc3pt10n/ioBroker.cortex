@@ -383,7 +383,18 @@ export function findTimePatterns(
             suggestions.push(toSuggestion(state, dir, pattern, t));
         }
     }
-    return withoutShortUse(suggestions, window).sort(
+    // Time of day of a suggestion: a sun reference is converted at a day in the middle of the observation, so
+    // "on at sunrise" and "off at 07:11 by the clock" can be compared with each other
+    const anchor = observedDates[Math.floor(observedDates.length / 2)];
+    const clockMinute = (s: Suggestion): number | undefined => {
+        if (!s.reference || s.reference === 'clock') {
+            const [h, m] = (s.time ?? '00:00').split(':').map(Number);
+            return h * 60 + m;
+        }
+        const sun = anchor === undefined ? undefined : sunSecond(anchor, s.reference);
+        return sun === undefined ? undefined : Math.round((sun + (s.offsetMinutes ?? 0) * 60) / 60);
+    };
+    return withoutShortUse(suggestions, window, clockMinute).sort(
         (a, b) => b.savingsPerWeek - a.savingsPerWeek || b.support.days - a.support.days,
     );
 }
@@ -429,22 +440,27 @@ const OPPOSITE: Record<Direction, Direction> = { on: 'off', off: 'on', open: 'cl
  * On and off of the same device in the same time window: switched on and off again within minutes (walking through a
  * room) – no case for a time automation, both are dropped.
  */
-function withoutShortUse(suggestions: Suggestion[], window: number): Suggestion[] {
-    const minutes = (s: Suggestion): number => {
-        const [h, m] = (s.time ?? '00:00').split(':').map(Number);
-        return s.reference === 'clock' ? h * 60 + m : (s.offsetMinutes ?? 0);
-    };
-    return suggestions.filter(
-        s =>
-            !suggestions.some(
-                o =>
+function withoutShortUse(
+    suggestions: Suggestion[],
+    window: number,
+    clockMinute: (s: Suggestion) => number | undefined,
+): Suggestion[] {
+    return suggestions.filter(s => {
+        const minute = clockMinute(s);
+        return (
+            minute === undefined ||
+            !suggestions.some(o => {
+                const other = clockMinute(o);
+                return (
+                    other !== undefined &&
                     o.device === s.device &&
                     o.direction === OPPOSITE[s.direction] &&
-                    o.reference === s.reference &&
                     (o.days === s.days || o.days === 'daily' || s.days === 'daily') &&
-                    Math.abs(minutes(o) - minutes(s)) * 60 <= window,
-            ),
-    );
+                    Math.abs(other - minute) * 60 <= window
+                );
+            })
+        );
+    });
 }
 
 function findPattern(

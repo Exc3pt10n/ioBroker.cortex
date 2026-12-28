@@ -13,6 +13,7 @@ const states = new Map<string, StateInfo>([
     ['hue.0.group.anyOn', { kind: 'action', instance: 'hue.0', device: 'hue.0.group' }],
     ['hue.0.sensor.motion', { kind: 'trigger', instance: 'hue.0', device: 'hue.0.sensor' }],
     ['hm.0.fal.2.STATE', { kind: 'action', instance: 'hm.0', device: 'hm.0.fal', heating: true }],
+    ['hm.0.trv.STATE', { kind: 'action', instance: 'hm.0', device: 'hm.0.trv', heating: true }],
     ['hm.0.valve.STATE', { kind: 'action', instance: 'hm.0', device: 'hm.0.valve' }],
     ['hm.0.blind.LEVEL', { kind: 'action', instance: 'hm.0', device: 'hm.0.blind' }],
     ['ac.0.living.power', { kind: 'action', instance: 'ac.0', device: 'ac.0.living' }],
@@ -93,6 +94,36 @@ describe('cleanup', () => {
         assert.equal(find(actions, at(0, 0, 6, 51)).reason, 'heating');
         assert.equal(find(actions, at(0, 0, 9)).reason, 'regulator');
         assert.equal(summarize(actions).verdict.manual, 0);
+    });
+
+    it('a command on a cycling heating output stays a manual action', () => {
+        const events: RecordedEvent[] = [];
+        // Valve cycling every 15 minutes all day
+        for (let i = 0; i < 96; i++) {
+            events.push(e(at(0, 0, 0) + i * 15 * 60_000, 'hm.0.fal.2.STATE', i % 2 === 0, 'device', 'hm'));
+        }
+        // Someone turns the heating down in the user interface
+        events.push(e(at(0, 8, 5), 'hm.0.fal.2.STATE', false, 'ui', 'iot'));
+
+        const { actions, learned } = cleanup(events, states);
+
+        assert.deepEqual(learned.regulators, ['hm.0.fal.2.STATE']);
+        assert.equal(find(actions, at(0, 8, 5)).reason, 'command');
+        assert.equal(find(actions, at(0, 8, 5)).verdict, 'manual');
+    });
+
+    it('a heating state that changes a few times a month was switched by a person, not by a controller', () => {
+        // Two changes within three weeks: no cycle, so not a regulator
+        const events = [
+            e(at(0, 7, 0), 'hm.0.trv.STATE', true, 'device', 'hm'),
+            e(at(20, 7, 0), 'hm.0.trv.STATE', false, 'device', 'hm'),
+        ];
+
+        const { actions, learned } = cleanup(events, states);
+
+        assert.deepEqual(learned.regulators, []);
+        assert.equal(find(actions, at(0, 7, 0)).verdict, 'manual');
+        assert.equal(find(actions, at(20, 7, 0)).verdict, 'manual');
     });
 
     it('a voice routine across several systems is one manual action', () => {
@@ -187,6 +218,29 @@ describe('cleanup', () => {
         );
         assert.equal(find(actions, at(2, 6, 1, 23)).reason, 'schedule');
         assert.equal(find(actions, at(2, 7, 10)).verdict, 'manual');
+    });
+
+    it('one schedule entry per time of day when the times scatter by minutes, reported at their middle', () => {
+        const events: RecordedEvent[] = [];
+        for (let day = 0; day < 6; day++) {
+            // 06:01:00 … 06:02:40 – one schedule, not one entry per starting point
+            events.push(e(at(day, 6, 1, day * 20), 'ac.0.living.power', true, 'device', 'toshiba-ac'));
+            // … and a second one in the evening
+            events.push(e(at(day, 21, 59, day * 20), 'ac.0.living.power', false, 'device', 'toshiba-ac'));
+        }
+        const { actions, learned } = cleanup(events, states);
+
+        assert.deepEqual(
+            learned.schedules.map(s => [s.id, s.value, s.time, s.days]),
+            [
+                ['ac.0.living.power', 'true', '06:02', 6],
+                ['ac.0.living.power', 'false', '22:00', 6],
+            ],
+        );
+        assert.equal(
+            actions.every(a => a.reason === 'schedule'),
+            true,
+        );
     });
 
     it('a button press right before a change proves a person, also on another instance', () => {

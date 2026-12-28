@@ -120,7 +120,7 @@ erklären.
 | Hue-Gruppen, „Any light on“, „All lights“ ändern sich mit den Lampen | **Mitläufer:** Änderungen einer Instanz innerhalb von 2 s sind eine Aktion | Faktor 3–6 bei Ereignissen |
 
 | Alexa-Routine „Gute Nacht“: Rollladen über ioBroker (`iot`), Hue und Klimaanlage über die Hersteller-Clouds | **Routine:** Änderungen anderer Adapter bis 5 s nach einem Befehl gehören zu diesem Befehl – **ein** Handgriff, nicht drei; verhindert Vorschläge wie „Klimaanlage aus, wenn der Rollladen runterfährt“ | 1 statt 3 |
-| Alexa-Routine 6:00 Uhr: Klimaanlage an (über die Toshiba-Cloud, kommt als `device` an) | **Zeitplan:** gleicher State, gleicher Wert, gleiche Uhrzeit (± 90 s) an mindestens 4 Tagen. Ein Mensch, der zwischen 6:50 und 7:30 aufsteht, fällt nicht darunter | braucht mehrere Tage |
+| Alexa-Routine 6:00 Uhr: Klimaanlage an (über die Toshiba-Cloud, kommt als `device` an) | **Zeitplan:** gleicher State, gleicher Wert, gleiche Uhrzeit (± 90 s) an mindestens 4 Tagen; gemeldet mit der Mitte der Zeiten, ein Eintrag je State, Wert und Tageszeit. Ein Mensch, der zwischen 6:50 und 7:30 aufsteht, fällt nicht darunter | braucht mehrere Tage |
 
 Präzisierungen nach den Tests:
 
@@ -128,6 +128,9 @@ Präzisierungen nach den Tests:
   werden, sind keine Regler und müssen von Nachlauf, Vorwarnung und Übergang erfasst werden.
 - Einzelne Befehle verbergen keinen Regler (bis 2 % der Änderungen; ein Skript schrieb einmal auf ein Ventil, das
   200-mal am Tag schaltet).
+- Ausgänge der Funktion „Heizung“ sind nur Stellglieder, **solange sie takten** (mindestens eine Änderung am Tag):
+  ein Heizungs-State, der ein paarmal im Monat wechselt, wurde von Hand geschaltet (Export 28.12.: 10 solche States
+  bei 13 „Reglern“). Ein Befehl aus einer Oberfläche auf einen Heizungsausgang bleibt ein Handgriff.
 - Ergebnis mit dem ersten Export (26 h): **149 Handgriffe** statt über 3.500 „device“-Ereignissen. Gelernt:
   Nachlauf 142/172 s bzw. 139/169 s (zwei Bridges), Vorwarnung 29 s. Rest: schwächer genutzte Heizkanäle (ab dem
   nächsten Export über die Heizungsfunktion erkannt) und Hue-Aktionen ohne eindeutiges Muster.
@@ -205,7 +208,8 @@ Umgesetzt: **Zeitmuster** (`src/lib/suggestions.ts`), Sonnenstand (`src/lib/sun.
 - Sonne statt Uhr nur, wenn die Aktion ≤ 2 h vom Sonnenereignis liegt **und** sich die Sonne in den Tagen um
   ≥ 10 min verschoben hat (sonst gewinnt sie zufällig: „611 Min. vor Sonnenuntergang“ in der ersten Vorschau)
 - Kein Vorschlag, wenn Automationen dasselbe im Fenster schon tun, oder bei An und Aus desselben Geräts im selben
-  Fenster („Durchgang durch einen Raum“)
+  Fenster („Durchgang durch einen Raum“) – auch wenn das eine über die Sonne und das andere über die Uhr referenziert
+  ist (Export 28.12.: Badlicht „an 83 Min. vor Sonnenaufgang“ und „aus 07:11“, beides zusammen verworfen)
 - Rückmeldung wie geplant (Annehmen, Ablehnen mit Rückkehr-Regel, Später 7 Tage); „Bearbeiten“ folgt mit dem
   Umsetzen per Klick (0.2), da es erst dort etwas zu bearbeiten gibt
 - Admin: Reiter „Vorschläge“ mit jsonConfig `state` (Text und Buttons) – die offene Frage, ob jsonConfig reicht, ist
