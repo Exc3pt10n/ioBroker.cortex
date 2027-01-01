@@ -8,8 +8,9 @@
 
 Cortex uses no cloud AI. All decisions are derived locally from what happens in your smart home, so your data stays at home and every recommendation can be explained ("on 14 of 17 working days …"). Cortex never switches anything itself – you decide which automation to create.
 
-> **Status: 0.0.x – in development.** Cortex records and classifies, analyses every night and makes first suggestions
-> (time of day). Patterns between devices and conditions (weather, room climate) follow.
+> **Status: 0.0.x – in development.** Cortex records and classifies, analyses every night and suggests
+> automations: follow-ups between devices and, optionally, times of day. Conditions (weather, room climate) follow later.
+> Cortex is not on npm or in the ioBroker repository yet.
 
 ## What the recorder does
 
@@ -55,14 +56,14 @@ Results under `cortex.0.analysis`: manual actions per day, share of manual actio
 
 ## Suggestions
 
-After each analysis Cortex looks for manual actions that recur at about the same time of day or right after another change, and suggests them as automations – at most 5 at a time, sorted by the actions they would save per week. Example: *"Switch off Ceiling light (Bedroom) every day at 21:45 – switched off by hand on 6 of 7 days between 21:40 and 21:51. Saves about 6 actions per week."*
+After each analysis Cortex looks for manual actions that recur at about the same time of day or right after another change, and suggests them as automations – at most 5 at a time, sorted by the actions they would save per week. Expect the first ones after about two weeks of recording. Example: *"Switch off Ceiling light (Bedroom) every day at 21:45 – switched off by hand on 6 of 7 days between 21:40 and 21:51. Saves about 6 actions per week."*
 
 - Only manual actions after the analysis count, so existing automations are never suggested again.
-- The days are the measure (at least 4 days and 60 % of the observed days of this kind: working days, weekends or every day).
+- For times of day, the days are the measure (at least 4 days and 60 % of the observed days of this kind: working days, weekends or every day).
 - The time refers to the clock or to sunrise/sunset, whichever explains the actions better (the sun only once it has moved noticeably during the observed days).
 - A lamp switched on and off again within the same time window (walking through a room) is no suggestion.
 - **Time of day** (optional, off by default): recurring manual actions at about the same time. Times are often only a stand-in for an event (getting up, going to bed); switch them on in the settings if your routines are punctual.
-- **Follow-ups:** "Switch off Bathroom light when Hall light is switched off" – a manual action that regularly follows another change (also a door or window opening), counted only in the cases where it was possible (the bathroom light was still on). Triggers can be other devices, doors, windows and motion sensors (repeated motion reports count as one episode). When switching on only happens in the dark, the suggestion carries the condition "and it is dark" (sunset to sunrise, from the location of the system). A follow-up replaces a time-of-day suggestion for the same action: the time is often only a stand-in for the event. When the trigger is mostly switched by an automation (e.g. a script switches the kitchen light at dusk), the suggestion says so: "Extend an automation: …" – the easiest way is to add the follow-up to that automation.
+- **Follow-ups:** "Switch off Bathroom light when Hall light is switched off" – a manual action that regularly follows another change (also a door or window opening), counted only in the cases where it was possible (the bathroom light was still on). It needs at least 4 cases on 3 days, within 10 minutes of the trigger. Triggers can be other devices, doors, windows and motion sensors (repeated motion reports count as one episode). When switching on only happens in the dark, the suggestion carries the condition "and it is dark" (sunset to sunrise, from the location of the system). A follow-up replaces a time-of-day suggestion for the same action: the time is often only a stand-in for the event. When the trigger is mostly switched by an automation (e.g. a script switches the kitchen light at dusk), the suggestion says so: "Extend an automation: …" – the easiest way is to add the follow-up to that automation.
 - **Observations:** follow-ups that are not yet clear enough for a suggestion (at least 40 % instead of 60 % of the cases) are shown below the suggestions, without buttons, with what is still missing – e.g. "Not a suggestion yet: it needs 60 % of the cases (now 55 %)". They become a suggestion by themselves when the evidence grows (states `suggestions.observations`, `suggestions.observationsJson` and `suggestions.observationsHtml`).
 - Devices that a motion sensor switches on most of the time get no suggestions: the same automation switches them off again.
 
@@ -70,7 +71,7 @@ The suggestions are shown in the instance settings (tab "Suggestions") with butt
 
 ## Helping to check the detection
 
-Look at `cortex.0.stats.recentText` from time to time: does the origin of each action match what really happened? If you would like to help improve Cortex, create an **anonymous export** in the instance settings and attach it to an issue. The export contains times, values, roles and the origin of each event and the outdoor/room values – **no names, rooms, object IDs, presence or modes** (IDs are replaced by a hash with a random secret of your installation).
+Look at `cortex.0.stats.recentText` from time to time: does the origin of each action match what really happened? If you would like to help improve Cortex, create an **anonymous export** in the instance settings (saved under Admin → Files → `cortex.0/export`) and attach it to an issue. The export contains times, values, roles and the origin of each event and the outdoor/room values – **no names, rooms, object IDs, presence or modes** (IDs are replaced by a hash with a random secret of your installation).
 
 ## Configuration
 
@@ -86,8 +87,9 @@ Look at `cortex.0.stats.recentText` from time to time: does the origin of each a
 | Record room temperature and humidity | on | Temperature and humidity sensors with a room are recorded as context values |
 | Outdoor values | – | States recorded as outdoor context values, each with its kind (temperature, brightness …); outdoor sensors assigned to a room like "Garden" belong here |
 | Presence and modes | – | States recorded on every change as presence, holiday, guests or alarm system; never exported |
-| Keep events | 60 days | Older days are deleted |
+| Keep events | 60 days | Older days are deleted (7–365); the condensed long-term data stay |
 | Analysed days | 14 | Days the nightly analysis looks at (7–60) |
+| Suggestions at a time of day | off | Also suggest manual actions that recur at about the same time |
 
 Requirements: js-controller ≥ 6.0.11, Admin ≥ 7.6.20, Node.js ≥ 22.
 
@@ -101,6 +103,10 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### 0.0.3 (2027-01-01)
+
+- (Exc3pt10n) Security updates of dependencies (`node-forge`, `axios`) found by `npm audit`. No functional changes
 
 ### 0.0.2 (2026-12-28)
 
@@ -119,4 +125,4 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
 You may use, share and adapt Cortex for **non-commercial** purposes, with attribution and under the same license.
 Commercial use (e.g. as part of a paid product or service) requires prior written permission: kontakt@jansesoft.de.
 
-Copyright (c) 2026 Exc3pt10n <kontakt@jansesoft.de>
+Copyright (c) 2026-2027 Exc3pt10n <kontakt@jansesoft.de>
