@@ -34,13 +34,15 @@ Prints the actions per verdict and reason, the learned parameters (afterrun dela
 schedules) and, with `--list`, every action that remains manual. Use the time zone of the installation. Real exports
 never go into the repository – tests use synthetic data with the same patterns.
 
-## Architecture (recorder)
+## Architecture
 
 ```
 ioBroker objects ──► relevance (roles, enum.rooms)  ──► subscriptions
 ioBroker states  ──► classify (ack, from, ts, lc)   ──► eventlog (JSONL per day) ──► export (anonymous)
                                                     ├─► stats ──► cortex.0.stats.* (raw, today)
                                           nightly ─► cleanup / analysis ──► cortex.0.analysis.*
+                                                                  ├─► followups / suggestions ──► cortex.0.suggestions.*
+                                                                  └─► summary (long-term data)
 ```
 
 ## Project structure
@@ -49,12 +51,15 @@ ioBroker states  ──► classify (ack, from, ts, lc)   ──► eventlog (JS
 src/
   main.ts           life cycle, subscriptions, timers, export command
   lib/relevance     which states are observed (pure function, tested)
-  lib/classify      origin of a change: ui / script / device / other / sensor (tested)
-  lib/eventlog      JSONL files per day in the instance data directory
+  lib/classify      origin of a change: ui / device / external / script / button / other / sensor (tested)
+  lib/context       context values, presence and modes: which states are recorded (tested)
+  lib/known         remembers every observed state, so old events keep their meaning (tested)
+  lib/eventlog      JSONL files per day in the instance data directory: events, context values, summaries (tested)
   lib/stats         daily statistics, derived from the log after a restart
   lib/export        anonymous export (hashed IDs, no names or rooms)
   lib/cleanup       actions from events, person or automation per action with a reason (tested)
   lib/analysis      nightly analysis: cleanup over the recorded days, results for cortex.0.analysis (tested)
+  lib/summary       long-term data: one condensed line per day (tested)
   lib/suggestions   time patterns of manual actions, combination with follow-ups, feedback (tested)
   lib/followups     follow-ups: a manual action that regularly follows another change (tested)
   lib/sun           sunrise and sunset from date and location (tested)

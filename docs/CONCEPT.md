@@ -565,6 +565,6 @@ zeigt jetzt „Unknown senders“ – die Exporte der Beta-Tester zeigen, was fe
 
 ## Offene Fragen
 
-- ❓ Gruppen (Hue-Raum „Alle Lichter“ vs. Einzellampen): nur eine Aktion zählen
-- ❓ Welche Adapter gelten standardmäßig als Automation (javascript, scenes, shuttercontrol, node-red …)?
+- ✅ Gruppen (Hue-Raum „Alle Lichter“ vs. Einzellampen): zählen als eine Aktion (siehe Sprint „Beta 0.1.0“, Punkt 1)
+- ✅ Welche Adapter standardmäßig als Automation gelten: Die Standardlisten bleiben (siehe Sprint „Beta 0.1.0“, Punkt 2)
 - 🔬 Reicht jsonConfig für Bearbeiten im Admin? (Vorschläge, Beobachtungen und Rücknahme: ja) – Frage für 0.2
