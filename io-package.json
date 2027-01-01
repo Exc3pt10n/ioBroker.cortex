@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cortex",
-        "version": "0.0.2",
+        "version": "0.0.3",
         "news": {
+            "0.0.3": {
+                "en": "Security updates of dependencies (node-forge, axios), no functional changes",
+                "de": "Sicherheitsupdates von Abhängigkeiten (node-forge, axios), keine funktionalen Änderungen",
+                "ru": "Обновления безопасности зависимостей (node-forge, axios), без функциональных изменений",
+                "pt": "Atualizações de segurança das dependências (node-forge, axios), sem alterações funcionais",
+                "nl": "Beveiligingsupdates van afhankelijkheden (node-forge, axios), geen functionele wijzigingen",
+                "fr": "Mises à jour de sécurité des dépendances (node-forge, axios), aucune modification fonctionnelle",
+                "it": "Aggiornamenti di sicurezza delle dipendenze (node-forge, axios), nessuna modifica funzionale",
+                "es": "Actualizaciones de seguridad de las dependencias (node-forge, axios), sin cambios funcionales",
+                "pl": "Aktualizacje bezpieczeństwa zależności (node-forge, axios), bez zmian funkcjonalnych",
+                "uk": "Оновлення безпеки залежностей (node-forge, axios), без функціональних змін",
+                "zh-cn": "依赖项安全更新（node-forge、axios），无功能变更"
+            },
             "0.0.2": {
                 "en": "Fixed time schedules being listed several times and suggestions for lamps switched on and off shortly after; heating outputs count as controllers only while they cycle",
                 "de": "Zeitpläne werden nicht mehr mehrfach aufgeführt, keine Vorschläge mehr für kurz genutzte Lampen; Heizungsausgänge gelten nur bei Taktbetrieb als Regler",

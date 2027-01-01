@@ -104,6 +104,10 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
     ### **WORK IN PROGRESS**
 -->
 
+### 0.0.3 (2027-01-01)
+
+- (Exc3pt10n) Security updates of dependencies (`node-forge`, `axios`) found by `npm audit`. No functional changes
+
 ### 0.0.2 (2026-12-28)
 
 - (Exc3pt10n) Fix: a time schedule is one entry per state, value and time of day, reported at the middle of its times (± 90 s instead of a one-sided window)
