@@ -104,6 +104,10 @@ See [DEVELOPMENT.md](DEVELOPMENT.md). The product concept (German) is in [docs/C
     ### **WORK IN PROGRESS**
 -->
 
+### 0.0.4 (2027-01-02)
+
+- (Exc3pt10n) Known states are written atomically (temp file + rename) with a `states.json.bak` backup; an unreadable file now falls back to the backup instead of starting with an empty history
+
 ### 0.0.3 (2027-01-01)
 
 - (Exc3pt10n) Security updates of dependencies (`node-forge`, `axios`) found by `npm audit`. No functional changes

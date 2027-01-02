@@ -1,6 +1,6 @@
 {
   "name": "iobroker.cortex",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Learns from manual actions in your smart home and suggests the automations that save the most effort",
   "author": {
     "name": "Exc3pt10n",

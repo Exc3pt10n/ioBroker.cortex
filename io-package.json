@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cortex",
-        "version": "0.0.3",
+        "version": "0.0.4",
         "news": {
+            "0.0.4": {
+                "en": "Known states are now written atomically with a backup, so a torn write can no longer wipe the history of renamed states.",
+                "de": "Bekannte States werden jetzt atomar mit Sicherung geschrieben, sodass ein abgerissener Schreibvorgang die Historie umbenannter States nicht mehr löschen kann.",
+                "ru": "Известные состояния теперь записываются атомарно с резервной копией, поэтому оборванная запись больше не стирает историю переименованных состояний.",
+                "pt": "Os estados conhecidos agora são gravados atomicamente com cópia de segurança, para que uma gravação interrompida não apague mais o histórico de estados renomeados.",
+                "nl": "Bekende states worden nu atomair met een back-up geschreven, zodat een afgebroken schrijfactie de geschiedenis van hernoemde states niet meer wist.",
+                "fr": "Les états connus sont désormais écrits de façon atomique avec une sauvegarde, afin qu'une écriture interrompue n'efface plus l'historique des états renommés.",
+                "it": "Gli stati noti vengono ora scritti in modo atomico con un backup, così una scrittura interrotta non cancella più la cronologia degli stati rinominati.",
+                "es": "Los estados conocidos ahora se escriben de forma atómica con una copia de seguridad, para que una escritura interrumpida ya no borre el historial de estados renombrados.",
+                "pl": "Znane stany są teraz zapisywane atomowo z kopią zapasową, więc przerwany zapis nie usuwa już historii przeimienowanych stanów.",
+                "uk": "Відомі стани тепер записуються атомарно з резервною копією, тож перерваний запис більше не стирає історію перейменованих станів.",
+                "zh-cn": "已知状态现在以原子方式写入并保留备份，因此中断的写入不再会清除已重命名状态的历史记录。"
+            },
             "0.0.3": {
                 "en": "Security updates of dependencies (node-forge, axios), no functional changes",
                 "de": "Sicherheitsupdates von Abhängigkeiten (node-forge, axios), keine funktionalen Änderungen",
