@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { analyse, stateInfo } from './analysis';
 import type { RecordedEvent } from './classify';
-import { mergeKnown } from './known';
+import { mergeKnown, parseKnown } from './known';
 import type { ObservedState } from './relevance';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -25,6 +25,18 @@ const button = (id: string): ObservedState => ({
     instance: 'hue.0',
     name: 'Dimmer switch',
     device: `hue.0.${id}`,
+});
+
+describe('parseKnown', () => {
+    it('accepts a well-formed file and rejects torn or foreign contents', () => {
+        const known = mergeKnown({}, [lamp], T0, 60 * DAY);
+        assert.deepEqual(parseKnown(JSON.stringify(known)), known);
+        assert.equal(parseKnown(undefined), undefined);
+        assert.equal(parseKnown('{"hue.0.lamp.on": {"id": "hue.0.lamp.on"'), undefined);
+        assert.equal(parseKnown('[]'), undefined);
+        assert.equal(parseKnown('"states"'), undefined);
+        assert.equal(parseKnown('{"hue.0.lamp.on": {"role": "switch.light"}}'), undefined);
+    });
 });
 
 describe('known states', () => {

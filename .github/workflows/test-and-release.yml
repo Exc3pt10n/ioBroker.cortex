@@ -86,9 +86,11 @@ jobs:
                   build: true
 
     # Nach einem Release: das Paket vom GitHub-Release auf npm veröffentlichen (Trusted Publishing, kein Token)
+    # VORÜBERGEHEND DEAKTIVIERT: Der Adapter wird noch nicht auf npm veröffentlicht.
+    # Erneut aktivieren, sobald das Paket einmalig manuell veröffentlicht und Trusted Publishing eingerichtet ist.
     deploy:
         needs: [check-and-lint, adapter, adapter-tests]
-        if: needs.adapter.outputs.released == 'true'
+        if: false
         uses: Exc3pt10n/ioBroker-workflows/.github/workflows/npm-publish.yml@v1
         permissions:
             contents: read
