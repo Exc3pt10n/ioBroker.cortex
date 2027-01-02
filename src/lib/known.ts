@@ -19,6 +19,31 @@ export interface KnownState extends StateMeta {
 export type KnownStates = Record<string, KnownState>;
 
 /**
+ * Parses the contents of `states.json`. Returns undefined for anything that is not a complete, well-formed
+ * known-states file, so the caller can fall back to the backup instead of starting with an empty history.
+ */
+export function parseKnown(text: string | undefined): KnownStates | undefined {
+    if (text === undefined) {
+        return undefined;
+    }
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(text);
+    } catch {
+        return undefined;
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return undefined;
+    }
+    for (const state of Object.values(parsed)) {
+        if (!state || typeof state !== 'object' || typeof (state as KnownState).id !== 'string') {
+            return undefined;
+        }
+    }
+    return parsed as KnownStates;
+}
+
+/**
  * Adds the observed states (their current role wins) and forgets states not observed for longer than the log is kept.
  *
  * @param known states known so far

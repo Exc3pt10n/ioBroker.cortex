@@ -413,6 +413,8 @@ Admin (jsonConfig) ohne eigene Oberfläche – bisher reicht jsonConfig.
   Tastendrücke als Handgriffe gezählt und alte Bewegungsmelder nicht mehr als Sensor erkannt. Die Analyse nutzt nur
   Ereignisse bekannter States; Vorschläge nur für States, die es jetzt gibt. Ein umbenanntes Gerät beginnt beim
   Lernen von vorn (keine Zuordnung alt → neu: nicht sicher erklärbar). Im Export als `gone` markiert.
+  Die Datei wird atomar geschrieben (Temp-Datei + Rename) und als `states.json.bak` gesichert; bei
+  unlesbarer Datei wird das Backup geladen statt mit leerer Historie zu starten.
 - Keine nativen Abhängigkeiten (kein SQLite) – problemlose Installation auf ARM
 - Analyse einmal nachts; Vorschläge bleiben tagsüber stabil
 - Größenordnung: einige tausend Ereignisse/Tag, < 1 Mio. in 60 Tagen → Analyse im Sekundenbereich, auch auf einem Pi

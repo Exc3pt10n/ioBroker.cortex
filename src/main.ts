@@ -1,13 +1,13 @@
 import * as utils from '@iobroker/adapter-core';
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { Classifier, type ClassifierOptions } from './lib/classify';
 import { findContextSources, type ContextSource } from './lib/context';
 import { ContextLog, EventLog, SummaryLog, type ContextSample } from './lib/eventlog';
 import { buildExport } from './lib/export';
-import { mergeKnown, type KnownStates } from './lib/known';
+import { mergeKnown, parseKnown, type KnownStates } from './lib/known';
 import { findRelevant, parseList, type ObservedState, type RelevanceOptions } from './lib/relevance';
 import { StatsCollector, dayKey, describe, manualShare } from './lib/stats';
 import { analyse, describeManual, stateInfo } from './lib/analysis';
@@ -177,13 +177,27 @@ class Cortex extends utils.Adapter {
     }
 
     private async loadKnown(): Promise<void> {
-        try {
-            this.known = JSON.parse(
-                await readFile(join(utils.getAbsoluteInstanceDataDir(this), KNOWN_FILE), 'utf8'),
-            ) as KnownStates;
-        } catch {
-            this.known = {};
+        const dir = utils.getAbsoluteInstanceDataDir(this);
+        const main = parseKnown(await readFile(join(dir, KNOWN_FILE), 'utf8').catch(() => undefined));
+        if (main) {
+            this.known = main;
+            return;
         }
+        // A torn write must not wipe the history: fall back to the last good copy
+        const backup = parseKnown(await readFile(join(dir, `${KNOWN_FILE}.bak`), 'utf8').catch(() => undefined));
+        if (backup) {
+            this.log.warn('states.json is unreadable – restored the known states from the backup');
+            this.known = backup;
+            return;
+        }
+        this.known = {};
+    }
+
+    /** Writes via a temporary file and rename, so a crash mid-write never leaves a half-written file behind */
+    private async writeAtomic(path: string, text: string): Promise<void> {
+        const tmp = `${path}.tmp`;
+        await writeFile(tmp, text, 'utf8');
+        await rename(tmp, path);
     }
 
     /** Remembers the observed states as long as the log may contain their events */
@@ -198,7 +212,9 @@ class Cortex extends utils.Adapter {
         }
         const dir = utils.getAbsoluteInstanceDataDir(this);
         await mkdir(dir, { recursive: true });
-        await writeFile(join(dir, KNOWN_FILE), JSON.stringify(this.known), 'utf8');
+        const text = JSON.stringify(this.known);
+        await this.writeAtomic(join(dir, KNOWN_FILE), text);
+        await this.writeAtomic(join(dir, `${KNOWN_FILE}.bak`), text);
     }
 
     private async loadFeedback(): Promise<void> {
